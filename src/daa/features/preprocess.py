@@ -10,11 +10,31 @@ from __future__ import annotations
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, OrdinalEncoder, StandardScaler
 
 from ..data import ColumnSpec
 
 VARIANTS = ("impute", "passthrough")
+
+# XGBoost refuses feature names containing '[', ']' or '<'. One-hot names
+# embed raw category values, which can contain them (e.g. HHTYPE levels with
+# "< 25 anos"), so every generated name is scrubbed after encoding.
+_BAD_NAME_CHARS = str.maketrans({"[": "_", "]": "_", "<": "_"})
+
+
+def _sanitize_name(name: str) -> str:
+    return str(name).translate(_BAD_NAME_CHARS)
+
+
+def _sanitize_names(frame):
+    return frame.rename(columns=_sanitize_name, copy=False)
+
+
+def _sanitized_feature_names_out(transformer, names):
+    """``FunctionTransformer(feature_names_out=...)`` contract: return the
+    sanitized names, so ``get_feature_names_out()`` matches the columns."""
+    return [_sanitize_name(name) for name in names]
+
 
 # The variant used when a caller does not name one (``run_experiment`` with
 # ``preprocessor=None``). Pinned here, by the encoding owner, so callers never
@@ -28,7 +48,8 @@ def build_preprocessor(spec: ColumnSpec, variant: str = "impute") -> ColumnTrans
     Contract:
         Input: a raw ``DataFrame`` containing the columns named in ``spec``.
         Output: a named ``DataFrame`` whose columns are
-        ``get_feature_names_out()``.
+        ``get_feature_names_out()``, with any ``[``, ``]`` or ``<`` in
+        generated names replaced by ``_`` (XGBoost rejects such names).
 
     Variants:
         ``"impute"``: median-impute and scale numeric columns, one-hot encode
@@ -88,5 +109,16 @@ def build_preprocessor(spec: ColumnSpec, variant: str = "impute") -> ColumnTrans
         transformers,
         remainder="drop",
         verbose_feature_names_out=False,
+    ).set_output(transform="pandas")
+    return Pipeline(
+        [
+            ("encode", preprocessor),
+            (
+                "sanitize_names",
+                FunctionTransformer(
+                    _sanitize_names,
+                    feature_names_out=_sanitized_feature_names_out,
+                ),
+            ),
+        ]
     )
-    return preprocessor.set_output(transform="pandas")

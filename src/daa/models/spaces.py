@@ -38,6 +38,12 @@ SEARCH_SPACES: dict[str, dict[str, list[object]]] = {
         "clf__max_leaf_nodes": [15, 31],
         "clf__l2_regularization": [0.0, 1.0],
     },
+    "xgboost": {
+        "clf__n_estimators": [200, 400],
+        "clf__learning_rate": [0.05, 0.1],
+        "clf__max_depth": [3, 6],
+        "clf__min_child_weight": [1, 5],
+    },
 }
 
 SEARCH_KINDS = ("grid", "random")
