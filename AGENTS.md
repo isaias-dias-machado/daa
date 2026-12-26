@@ -22,12 +22,11 @@ Read `context/README.md` first.
 
 - Este ficheiro é a fonte das diretrizes do relatório.
 - Limite do relatório: 20 páginas.
-- Basear os resultados nos do Kaggle. Avisar o utilizador se faltar no Kaggle uma
-  experiência relevante.
+- Resultados baseados no Kaggle; avisar se faltar uma experiência relevante.
 - Resultado em falta: `TODO` descritivo; pode ser comentário LaTeX (`% TODO:`).
 - Metodologia: descrever a validação cruzada; resultados na secção própria.
 - Não referenciar o código; não será avaliado.
-- Texto direto para leitura humana, sem rodeios e com o mínimo de ruído; na dúvida,
-  parágrafos curtos.
+- Texto direto, sem rodeios ou ruído; na dúvida, parágrafos curtos.
+- Evitar «A exportação bruta do inquérito»; preferir «dataset original» ou «dataset raw».
 - Exemplo a evitar: «A seleção de variáveis teve como objetivo obter um conjunto mais
   pequeno de entradas preditivas, e não fatores causais da idade».
