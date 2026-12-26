@@ -52,6 +52,44 @@
 \subsection{Experimental Setup}
 % TODO: Describe the baseline, software, hardware, random seeds, and search strategy.
 
+\subsection{Feature Selection}
+Feature selection sought a smaller predictive input set, not causal age factors.
+In the persisted full run, the \texttt{hist\_gb} baseline used all 255 raw
+model-input columns and obtained macro F1 \(0.4531 \pm 0.0096\) over 15 folds
+(five splits repeated three times). The workflow in
+\path{src/daa/features/selection.py} factorizes each column, computes mutual
+information, and subtracts the mean score from ten target shuffles. The top 120
+columns plus all 31 numeric columns gave 136 candidates. Whole raw input columns
+were then ranked by mean macro-F1 decrease under permutation on five folds,
+first with an ordinal-coded random forest. On the top 20, its ranking and the
+deployed \texttt{hist\_gb} ranking had Spearman correlation \(0.492\), below the
+stated \(0.7\) threshold, so all 136 candidates were re-ranked with the deployed
+pipeline.
+
+For \(k \in \{10,15,20,30,40,60,80\}\), paired fold scores were compared with
+the baseline. The pre-registered rule allows mean loss (baseline minus selected)
+at most \(0.005\) and worst repeat mean loss at most \(0.010\). Recomputing this
+rule from the saved \texttt{fold\_scores.csv} files makes \(k=40\) the smallest
+passing set: macro F1 \(0.4519 \pm 0.0104\), mean loss \(0.00118\), and worst
+repeat mean loss \(0.00950\). The stored sweep does not implement that rule
+correctly: it records \texttt{per\_repeat.min()} and tests
+\texttt{min >= -0.010}, instead of using the maximum repeat loss and testing
+\texttt{max <= 0.010}. It therefore rejects \(k=60\) (mean macro F1 \(0.4587\))
+even though its corrected mean loss (\(-0.00562\)) and worst repeat loss
+(\(0.00083\)) pass. This error does not change the smallest passing \(k\).
+
+The ordered shortlist in \path{outputs/selected_features.json} matches the
+deployed top 40 and passes current column, fingerprint, specification, and
+target checks. The five-outer-fold nested diagnostic scored
+\(0.4382 \pm 0.0119\) (population SD across folds), \(0.0137\) below the Stage 4
+\(k=40\) mean, and shared 20--27 of the 40 columns with the persisted list. It
+fixed \(k\) and the deployed ranker and used one inner split per fold, so it is
+a noisy, partial optimism check, not an unbiased final estimate. These are
+stored cross-validation results, not a fresh rerun or an independent test-set
+comparison; the current source notebook has \texttt{SMOKE=True}. The ranking
+check also changes model and representation together, and permutation
+importance splits credit among correlated columns.
+
 \section{Dataset}
 \subsection{Description and Exploration}
 % TODO: Describe the variables, target, dataset dimensions, and relevant patterns.
