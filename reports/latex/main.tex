@@ -1,0 +1,135 @@
+% Minimal template for the DAA group practical work report.
+% Build with: latexmk -pdf main.tex
+% Alternative: pdflatex main.tex (run twice for the table of contents)
+% Assignment requirement: keep the complete report within 20 pages.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+
+\title{Design and Optimization of Machine Learning Models}
+\author{
+  Group \texttt{GRUPO\_COURSE\_X} \\
+  Member 1, Member 2
+  % TODO: Replace with the registered team name and all group members (2--4).
+}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+% TODO: Summarize the problem, methods, main results, and conclusions.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\section{Introduction}
+% TODO: Describe the areas tackled and the context of the problem.
+
+\subsection{Objectives}
+% TODO: State the objectives for both the analysis and competition tasks.
+
+\subsection{Proposed Approach}
+% TODO: Explain how the group proposes to achieve these objectives.
+
+\section{Methodology}
+% TODO: Describe the overall methodology and justify the main choices.
+
+\subsection{Validation Strategy}
+% TODO: Explain the validation splits or cross-validation, repeats, and metrics.
+
+\subsection{Experimental Setup}
+% TODO: Describe the baseline, software, hardware, random seeds, and search strategy.
+
+\section{Dataset}
+\subsection{Description and Exploration}
+% TODO: Describe the variables, target, dataset dimensions, and relevant patterns.
+
+\subsection{Processing and Feature Engineering}
+% TODO: Explain cleaning, recoding, missing-value handling, encoding, and new features.
+
+\section{Models}
+% TODO: Describe each model and why it was selected.
+
+\subsection{Hyperparameter Tuning}
+% TODO: List the hyperparameters searched, their ranges, and the selected values.
+
+\subsection{Training Details}
+% TODO: Explain the training procedure, computational cost, and any practical issues.
+
+\section{Results and Critical Analysis}
+\subsection{Validation Results}
+% TODO: Present and compare results, including variability rather than only best scores.
+
+\subsection{Competition Results}
+% TODO: Report the Kaggle Macro F1 results and relate them to the validation results.
+
+\subsection{Model Interpretability}
+% TODO: Identify and explain the factors that most characterize age and anomalies.
+
+\section{Profile Anomalies}
+% TODO: Identify and characterize cases with large discrepancies between real and
+% predicted age. Explain their possible meaning and limitations.
+
+\section{Recommendations}
+% TODO: Present suggestions and recommendations based on the results and models.
+
+\section{Reproducibility}
+% TODO: Provide the exact steps and commands needed to reproduce the data processing,
+% training, evaluation, figures, tables, and Kaggle submissions. Include software
+% versions, random seeds, and the locations of the relevant scripts and outputs.
+%
+% Example:
+% \begin{verbatim}
+% Exact command for data preparation
+% Exact command for model training and evaluation
+% Exact command for submission generation
+% \end{verbatim}
+
+% Optional figure example:
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=0.8\linewidth]{figures/example.pdf}
+%   \caption{Describe the figure and its main takeaway.}
+%   \label{fig:example}
+% \end{figure}
+
+% Optional table example:
+% \begin{table}[htbp]
+%   \centering
+%   \caption{Compare the developed models.}
+%   \label{tab:model-comparison}
+%   \begin{tabular}{lrr}
+%     \toprule
+%     Model & Macro F1 & Training time \\
+%     \midrule
+%     Baseline & 0.000 & 0.0 s \\
+%     Model A  & 0.000 & 0.0 s \\
+%     \bottomrule
+%   \end{tabular}
+% \end{table}
+
+% Optional equation example:
+% \begin{equation}
+%   \mathrm{Macro\ F1} = \frac{1}{K} \sum_{k=1}^{K} \mathrm{F1}_k
+%   \label{eq:macro-f1}
+% \end{equation}
+
+% Optional references without additional packages:
+% \begin{thebibliography}{9}
+%   \bibitem{reference-key}
+%   Author, \emph{Title}, Year.
+% \end{thebibliography}
+
+\end{document}
