@@ -14,6 +14,7 @@
 % Nomes automáticos em pt-PT, sem depender de babel.
 \renewcommand{\abstractname}{Resumo}
 \renewcommand{\contentsname}{Índice}
+\renewcommand{\tablename}{Tabela}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.6em}
@@ -44,108 +45,81 @@
 \section{Metodologia}
 
 \subsection{Estratégia de validação}
+A validação cruzada usa cinco folds, repetidos três vezes, totalizando 15 folds.
+Os modelos são comparados nos mesmos folds e a métrica principal é o F1 macro.
+O desvio padrão entre folds descreve a variabilidade; as repetições não são
+independentes.
+
+Num diagnóstico separado, a triagem e a ordenação das variáveis são repetidas
+dentro de cinco folds externos, com uma divisão interna por fold. O valor de
+\(k\) e o algoritmo de ordenação mantêm-se fixos.
 
 \subsection{Configuração experimental}
 
 \subsection{Seleção de variáveis}
-A seleção de variáveis teve como objetivo obter um conjunto mais pequeno de
-entradas preditivas, e não fatores causais da idade. Na execução completa
-persistida, a linha de base \texttt{hist\_gb} usou todas as 255 colunas brutas
-de entrada do modelo e obteve F1 macro \(0{,}4531 \pm 0{,}0096\) em 15 folds
-(cinco divisões repetidas três vezes). O fluxo de trabalho em
-\path{src/daa/features/selection.py} fatoriza cada coluna, calcula a informação
-mútua e subtrai a pontuação média de dez baralhamentos do alvo. As 120 colunas
-principais, em conjunto com todas as 31 colunas numéricas, deram 136 candidatas.
-As colunas brutas de entrada foram depois ordenadas pela diminuição média do
-F1 macro sob permutação em cinco folds, primeiro com uma floresta aleatória com
-codificação ordinal. Nas 20 primeiras colunas, a ordenação desta floresta e a do
-\texttt{hist\_gb} implementado tinham correlação de ordem de Spearman
-\(0{,}492\), abaixo do limiar estabelecido de \(0{,}7\), pelo que todas as 136
-candidatas foram reordenadas com a pipeline implementada.
+Primeiro, a informação mútua entre cada coluna e o alvo, com correção por dez
+baralhamentos, seleciona as 120 colunas principais. A união dessas colunas com
+as 31 colunas numéricas resulta em 136 candidatas.
 
-Para \(k \in \{10,15,20,30,40,60,80\}\), as pontuações emparelhadas por fold
-foram comparadas com a linha de base. A regra pré-registada admite uma perda
-média (linha de base menos selecionadas) de no máximo \(0{,}005\) e uma perda
-média da pior repetição de no máximo \(0{,}010\). Ao recalcular esta regra a
-partir dos ficheiros \texttt{fold\_scores.csv} guardados, obtém-se \(k=40\) como
-o menor conjunto que cumpre o critério: F1 macro \(0{,}4519 \pm 0{,}0104\),
-perda média \(0{,}00118\) e perda média da pior repetição \(0{,}00950\). O
-varrimento armazenado não implementa corretamente essa regra: regista
-\texttt{per\_repeat.min()} e testa \texttt{min >= -0.010}, em vez de usar a
-perda máxima entre repetições e testar \texttt{max <= 0.010}. Por isso, rejeita
-\(k=60\) (F1 macro médio \(0{,}4587\)), embora a sua perda média corrigida
-(\(-0{,}00562\)) e a perda da pior repetição (\(0{,}00083\)) cumpram o critério.
-Este erro não altera o menor \(k\) aprovado.
+Depois, as candidatas são ordenadas pela diminuição média do F1 macro quando uma
+coluna é permutada. A primeira ordenação usa uma floresta aleatória com
+codificação ordinal, em cinco folds. Nas 20 primeiras colunas, comparamos esta
+ordenação com a do modelo final por correlação de Spearman. Se a corrélation for
+superior a \(0{,}7\), mantém-se a primeira; caso contrário, as 136 candidatas são
+reordenadas com o modelo final.
 
-A lista final ordenada em \path{outputs/selected_features.json} coincide com as
-40 primeiras colunas da pipeline implementada e passa nas verificações atuais de
-colunas, impressão digital, especificação e alvo. O diagnóstico aninhado com
-cinco folds externos obteve \(0{,}4382 \pm 0{,}0119\) (desvio padrão populacional
-entre os folds), \(0{,}0137\) abaixo da média da Etapa 4 com \(k=40\), e
-partilhou 20--27 das 40 colunas com a lista persistida. Fixou \(k\) e o
-algoritmo de ordenação implementado e usou uma divisão interna por fold, pelo
-que é uma verificação ruidosa e parcial do otimismo, não uma estimativa final
-não viesada. Trata-se de resultados de validação cruzada armazenados, não de uma
-nova execução nem de uma comparação independente no conjunto de teste; o
-notebook de origem atual tem \texttt{SMOKE=True}. A verificação da ordenação
-também altera o modelo e a representação em simultâneo, e a importância por
-permutação distribui o crédito pelas colunas correlacionadas.
+Testamos \(k \in \{10,15,20,30,40,60,80\}\). A perda é a diferença entre o F1
+macro da linha de base e o do subconjunto. A regra pré-registada escolhe o menor
+\(k\) com perda média até \(0{,}005\) e perda média na pior repetição até
+\(0{,}010\).
 
 \section{Conjunto de dados}
 \subsection{Descrição e exploração}
 
 \subsection{Processamento e engenharia de variáveis}
-A exportação bruta do inquérito armazena muitas respostas quantitativas como
-texto. Aplicamos um conjunto fixo de regras de recodificação, aplicado linha a
-linha (\texttt{recode\_frame} em \texttt{src/daa/features/recode.py}), quando
-\texttt{load\_train()} e \texttt{load\_test()} leem os ficheiros CSV. O processo
-converte 29 colunas para \texttt{float64} e anexa uma coluna auxiliar \texttt{\_FLAG}
-para cada uma. Após a separação do alvo, as tabelas de variáveis de treino e de
-teste têm cada uma 265 colunas.
+A exportação bruta do inquérito guarda muitas respostas quantitativas como
+texto. Na leitura dos dados, regras fixas de recodificação são aplicadas linha a
+linha. O processo converte 29 colunas em numéricas e cria uma coluna auxiliar
+para cada uma. Sem o alvo, as tabelas de treino e de teste ficam com 265 colunas
+cada.
 
 \begin{itemize}
-  \item \textbf{Quantidades (21 colunas).} As cadeias numéricas são convertidas
-  em números. As colunas são \texttt{BM1}, \texttt{BM2}, \texttt{IN2},
+  \item \textbf{Quantidades (21 colunas).} Os valores numéricos em texto são
+  convertidos em números. As colunas são \texttt{BM1}, \texttt{BM2}, \texttt{IN2},
   \texttt{IN3}, \texttt{IN4}, \texttt{IN29}, \texttt{IN45}, \texttt{IN47},
   \texttt{IN55}, \texttt{IN56}, \texttt{IN57}, \texttt{IN59}, \texttt{SK2},
   \texttt{AM3}, \texttt{AM5}, \texttt{DH2}, \texttt{DH4}, \texttt{PE2},
   \texttt{PE4}, \texttt{PE6} e \texttt{PE8}.
   \item \textbf{Durações (2 colunas).} Os campos \texttt{PE7} e \texttt{PE9}
-  contêm texto de quatro dígitos no formato \texttt{HHMM} e são convertidos em
-  minutos através de \(60 \times HH + MM\). Os valores superiores a 23:59 são
-  mantidos, não truncados; os máximos observados são 1~800 e 1~440 minutos,
-  respetivamente.
+  contêm durações no formato \texttt{HHMM} e são convertidos em minutos através
+  de \(60 \times HH + MM\). Mantemos os valores superiores a 23:59, sem os
+  truncar; os máximos observados são 1~800 e 1~440 minutos, respetivamente.
   \item \textbf{Classes com censura superior (6 colunas).} Em
   \texttt{HHNBPERS\_COD}, \texttt{HHNBPERS\_0\_13\_COD}, \texttt{IN25},
-  \texttt{IN26}, \texttt{HO12\_COD} e \texttt{HO34\_COD}, os valores numéricos
-  são interpretados e as indicações \texttt{>=N} ou \texttt{N ou mais} são
-  substituídas pelo piso \(N\). Isto é uma aproximação: o valor exato acima do
-  limiar é desconhecido.
+  \texttt{IN26}, \texttt{HO12\_COD} e \texttt{HO34\_COD}, as indicações
+  \texttt{>=N} ou \texttt{N ou mais} são substituídas pelo limite inferior
+  \(N\). O valor exato acima do limiar é desconhecido.
 \end{itemize}
 
-Para cada coluna processada, ``Sem resposta'', ``N\~{a}o aplic\'{a}vel'' e as
-falhas genuínas passam a \texttt{NaN} na coluna numérica. A flag preserva a
-distinção original com os níveis \texttt{answer}, \texttt{Sem resposta},
-\texttt{N\~{a}o aplic\'{a}vel} e \texttt{missing}. Valores inesperados provocam
-um erro, em vez de serem descartados silenciosamente. Assim, nem todas as
-ausências de valores são tratadas como o mesmo evento.
+Nas colunas numéricas, ``Sem resposta'', ``N\~{a}o aplic\'{a}vel'' e as falhas
+genuínas passam a valores em falta. A coluna auxiliar preserva a distinção entre
+esses casos. Valores inesperados geram um erro, em vez de serem ignorados.
 
-A recodificação é determinística e não usa estatísticas estimadas a partir de
-outras linhas, pelo que pode ser executada no momento da leitura sem fuga de
-informação de validação. O processamento dependente dos dados permanece dentro
-de cada fold de treino da validação cruzada: a pipeline predefinida imputa a
-mediana e escala as colunas numéricas e aplica codificação one-hot às colunas
-nominais, ignorando categorias não vistas. Uma variante \texttt{passthrough},
-em alternativa, mantém os valores \texttt{NaN} nas colunas numéricas para
-modelos que os suportem. Atualmente, não se promove qualquer coluna a ordinal
-nem se criam variáveis derivadas (por exemplo, IMC); campos incertos, como
-\texttt{PA1}, \texttt{IN24}, \texttt{IN21} e \texttt{IN62}, permanecem nominais.
+A recodificação é determinística e não usa estatísticas de outras linhas. Por
+isso, pode ser feita na leitura sem fuga de informação de validação. A imputação
+e a transformação das variáveis são ajustadas apenas nos dados de treino de cada
+fold. O procedimento predefinido imputa a mediana, escala as colunas numéricas e
+aplica codificação one-hot às nominais, ignorando categorias não vistas. Quando o
+modelo aceita valores em falta, estes podem ser mantidos sem imputação.
 
-A inferência dos papéis das colunas remove identificadores, o alvo, colunas
-constantes e \texttt{WGT}, quando presente. Exceções explícitas removem ainda
-\texttt{REFYEAR}, \texttt{REFMONTH}, \texttt{IN13} e \texttt{AC1A}. Na tabela de
-treino recodificada, isto deixa 255 entradas para o modelo: 31 numéricas, 224
-nominais e nenhuma coluna ordinal.
+Não criamos variáveis derivadas, como o IMC, nem promovemos colunas a ordinais.
+Campos incertos, como \texttt{PA1}, \texttt{IN24}, \texttt{IN21} e
+\texttt{IN62}, permanecem nominais.
+
+Removemos os identificadores, o alvo, as colunas constantes e \texttt{WGT},
+quando presente. Removemos ainda \texttt{REFYEAR}, \texttt{REFMONTH},
+\texttt{IN13} e \texttt{AC1A}. Restam 255 entradas para o modelo: 31 numéricas,
+224 nominais e nenhuma ordinal.
 
 \section{Modelos}
 
@@ -155,13 +129,47 @@ nominais e nenhuma coluna ordinal.
 
 \section{Resultados e análise crítica}
 \subsection{Resultados da validação}
+A linha de base com as 255 entradas obteve F1 macro
+\(0{,}4531 \pm 0{,}0096\) nos 15 folds.
 
+A corrélation de Spearman entre as duas ordenações foi \(0{,}492\), abaixo do
+limiar de \(0{,}7\). Por isso, a lista final usa a reordenação com o modelo final.
+
+Aplicando a regra aos resultados por fold, \(k=40\) é o menor conjunto aprovado:
+F1 macro \(0{,}4519 \pm 0{,}0104\), perda média \(0{,}00118\) e perda da pior
+repetição \(0{,}00950\). \(k=60\) também cumpre a regra, com F1 macro médio
+\(0{,}4587\), perda média \(-0{,}00562\) e perda da pior repetição
+\(0{,}00083\). A regra escolhe \(k=40\) por ser o menor conjunto.
+
+O diagnóstico aninhado obteve F1 macro \(0{,}4382 \pm 0{,}0119\) (desvio padrão
+populacional entre os cinco folds), \(0{,}0137\) abaixo da média com \(k=40\).
+A interseção entre as listas aninhadas e a lista final foi de 20--27 das 40
+colunas. Como \(k\) e o algoritmo de ordenação ficaram fixos, este é um
+diagnóstico parcial do otimismo, não uma estimativa final não enviesada.
+
+\clearpage
 \subsection{Resultados da competição}
-% TODO: Reportar o F1 macro no Kaggle de cada submissão e relacioná-lo com a validação:
-% TODO: submission_all_features.csv — todas as variáveis.
-% TODO: submission_selected_k40.csv — k=40 selecionado.
-% TODO: submission_logreg_selected.csv — regressão logística com variáveis selecionadas.
-% TODO: submission_xgboost_selected.csv — XGBoost com variáveis selecionadas.
+\begin{table}[htbp]
+  \centering
+  \caption{F1 macro na validação cruzada e pontuação pública no Kaggle.}
+  \label{tab:resultados-competicao}
+  \begin{tabular}{lrr}
+    \toprule
+    Modelo & Validação cruzada & Kaggle \\
+    \midrule
+    Todas as variáveis & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
+    Gradient boosting com 40 variáveis & \(0{,}4519 \pm 0{,}0104\) & -- \\
+    Regressão logística com 40 variáveis & \(0{,}4629 \pm 0{,}0077\) & \(0{,}44\) \\
+    XGBoost com 40 variáveis & \(0{,}4522 \pm 0{,}0080\) & \(0{,}43\) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% TODO: Completar a pontuação pública do Kaggle para gradient boosting com k=40;
+% a submissão não consta da listagem do Kaggle.
+
+A validação cruzada usa folds dos dados de treino; o Kaggle avalia o conjunto de
+teste da competição. A comparação é, por isso, descriptiva.
 
 \subsection{Interpretabilidade dos modelos}
 
