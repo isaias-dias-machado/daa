@@ -57,7 +57,53 @@
 % TODO: Describe the variables, target, dataset dimensions, and relevant patterns.
 
 \subsection{Processing and Feature Engineering}
-% TODO: Explain cleaning, recoding, missing-value handling, encoding, and new features.
+The raw survey export stores many quantitative answers as text. We apply a fixed,
+row-wise recoding rule book (\texttt{recode\_frame} in
+\texttt{src/daa/features/recode.py}) when \texttt{load\_train()} and
+\texttt{load\_test()} read the CSV files. It converts 29 columns to
+\texttt{float64} and appends one \texttt{\_FLAG} companion for each. After the
+target is separated, the training-feature and test frames each have 265 columns.
+
+\begin{itemize}
+  \item \textbf{Quantities (21 columns).} Numeric strings are parsed as numbers.
+  The columns are \texttt{BM1}, \texttt{BM2}, \texttt{IN2}, \texttt{IN3},
+  \texttt{IN4}, \texttt{IN29}, \texttt{IN45}, \texttt{IN47}, \texttt{IN55},
+  \texttt{IN56}, \texttt{IN57}, \texttt{IN59}, \texttt{SK2}, \texttt{AM3},
+  \texttt{AM5}, \texttt{DH2}, \texttt{DH4}, \texttt{PE2}, \texttt{PE4},
+  \texttt{PE6}, and \texttt{PE8}.
+  \item \textbf{Durations (2 columns).} \texttt{PE7} and \texttt{PE9} contain
+  four-digit \texttt{HHMM} strings and are converted to minutes using
+  \(60 \times HH + MM\). Values above 23:59 are kept, not clipped; the observed
+  maxima are 1{,}800 and 1{,}440 minutes, respectively.
+  \item \textbf{Top-coded buckets (6 columns).} In \texttt{HHNBPERS\_COD},
+  \texttt{HHNBPERS\_0\_13\_COD}, \texttt{IN25}, \texttt{IN26},
+  \texttt{HO12\_COD}, and \texttt{HO34\_COD}, numeric values are parsed and
+  \texttt{>=N} or \texttt{N ou mais} is replaced by its floor \(N\). This is an
+  approximation: the exact value above the threshold is unknown.
+\end{itemize}
+
+For each parsed column, ``Sem resposta'' (no answer), ``N\~{a}o
+aplic\'{a}vel'' (not applicable), and genuine gaps become \texttt{NaN} in the
+numeric column. The flag preserves the original distinction with the levels
+\texttt{answer}, \texttt{Sem resposta}, \texttt{N\~{a}o aplic\'{a}vel}, and
+\texttt{missing}. Unexpected values raise an error rather than being silently
+discarded. Thus, missingness is not all treated as the same event.
+
+Recoding is deterministic and uses no statistics estimated from other rows, so
+it can run at load time without leaking validation information. Data-dependent
+processing remains inside each cross-validation training fold: the default
+pipeline median-imputes and scales numeric columns and one-hot encodes nominal
+columns, ignoring unseen categories. A \texttt{passthrough} variant instead
+leaves numeric \texttt{NaN} values for models that support them. No ordinal
+promotion or derived features (for example, BMI) are currently applied;
+uncertain fields such as \texttt{PA1}, \texttt{IN24}, \texttt{IN21}, and
+\texttt{IN62} are left nominal.
+
+Column-role inference removes identifiers, the target, constant columns, and
+\texttt{WGT} when present. Explicit overrides additionally drop
+\texttt{REFYEAR}, \texttt{REFMONTH}, \texttt{IN13}, and \texttt{AC1A}. On the
+recoded training frame, this leaves 255 model inputs: 31 numeric, 224 nominal,
+and no ordinal columns.
 
 \section{Models}
 % TODO: Describe each model and why it was selected.
