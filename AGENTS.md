@@ -19,3 +19,14 @@ states the per-fact authority order.
   every value is a placeholder). `data_v1/` does not exist.
 - The `AGE_RANGE` band coding is open; see `TODO.md`. Do not state a band mapping as
   fact.
+
+## Relatório
+
+- Basear os resultados do relatório nos do Kaggle. Avisar o utilizador quando uma
+  experiência relevante para o trabalho não estiver no Kaggle.
+- Se faltar um resultado, colocar um placeholder `TODO` no relatório com a descrição
+  do que falta.
+- Escrever de forma direta, para leitura humana e com o mínimo de ruído; na dúvida,
+  preferir parágrafos curtos.
+- Exemplo a evitar: «A seleção de variáveis teve como objetivo obter um conjunto mais
+  pequeno de entradas preditivas, e não fatores causais da idade».
