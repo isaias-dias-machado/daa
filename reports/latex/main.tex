@@ -1,7 +1,5 @@
-% Modelo mínimo para o relatório do trabalho prático do grupo de DAA.
 % Compilar com: latexmk -pdf main.tex
 % Alternativa: pdflatex main.tex (executar duas vezes para o índice)
-% Requisito do enunciado: manter o relatório completo num máximo de 20 páginas.
 
 \documentclass[11pt,a4paper]{article}
 
@@ -24,7 +22,6 @@
 \author{
   Grupo \texttt{GRUPO\_COURSE\_X} \\
   Membro 1, Membro 2
-  % TODO: Substituir pelo nome registado da equipa e por todos os membros do grupo (2--4).
 }
 \date{\today}
 
@@ -33,29 +30,22 @@
 \maketitle
 
 \begin{abstract}
-% TODO: Resumir o problema, os métodos, os principais resultados e as conclusões.
 \end{abstract}
 
 \tableofcontents
 \clearpage
 
 \section{Introdução}
-% TODO: Descrever as áreas abordadas e o contexto do problema.
 
 \subsection{Objetivos}
-% TODO: Definir os objetivos para as tarefas de análise e de competição.
 
 \subsection{Abordagem proposta}
-% TODO: Explicar como o grupo propõe atingir estes objetivos.
 
 \section{Metodologia}
-% TODO: Descrever a metodologia global e justificar as principais opções.
 
 \subsection{Estratégia de validação}
-% TODO: Explicar as divisões de validação ou a validação cruzada, as repetições e as métricas.
 
 \subsection{Configuração experimental}
-% TODO: Descrever a linha de base, o software, o hardware, as sementes aleatórias e a estratégia de pesquisa.
 
 \subsection{Seleção de variáveis}
 A seleção de variáveis teve como objetivo obter um conjunto mais pequeno de
@@ -103,7 +93,6 @@ permutação distribui o crédito pelas colunas correlacionadas.
 
 \section{Conjunto de dados}
 \subsection{Descrição e exploração}
-% TODO: Descrever as variáveis, o alvo, as dimensões do conjunto de dados e os padrões relevantes.
 
 \subsection{Processamento e engenharia de variáveis}
 A exportação bruta do inquérito armazena muitas respostas quantitativas como
@@ -159,76 +148,27 @@ treino recodificada, isto deixa 255 entradas para o modelo: 31 numéricas, 224
 nominais e nenhuma coluna ordinal.
 
 \section{Modelos}
-% TODO: Descrever cada modelo e a razão da sua seleção.
 
 \subsection{Otimização de hiperparâmetros}
-% TODO: Listar os hiperparâmetros pesquisados, os respetivos intervalos e os valores selecionados.
 
 \subsection{Detalhes do treino}
-% TODO: Explicar o procedimento de treino, o custo computacional e quaisquer questões práticas.
 
 \section{Resultados e análise crítica}
 \subsection{Resultados da validação}
-% TODO: Apresentar e comparar os resultados, incluindo a variabilidade, e não apenas as melhores pontuações.
 
 \subsection{Resultados da competição}
-% TODO: Reportar os resultados de F1 macro no Kaggle e relacioná-los com os resultados da validação.
+% TODO: Reportar o F1 macro no Kaggle de cada submissão e relacioná-lo com a validação:
+% TODO: submission_all_features.csv — todas as variáveis.
+% TODO: submission_selected_k40.csv — k=40 selecionado.
+% TODO: submission_logreg_selected.csv — regressão logística com variáveis selecionadas.
+% TODO: submission_xgboost_selected.csv — XGBoost com variáveis selecionadas.
 
 \subsection{Interpretabilidade dos modelos}
-% TODO: Identificar e explicar os fatores que mais caracterizam a idade e as anomalias.
 
 \section{Anomalias de perfil}
-% TODO: Identificar e caraterizar casos com grandes discrepâncias entre a idade real e a
-% idade prevista. Explicar o seu possível significado e as limitações.
 
 \section{Recomendações}
-% TODO: Apresentar sugestões e recomendações baseadas nos resultados e nos modelos.
 
 \section{Reprodutibilidade}
-% TODO: Indicar os passos e os comandos exatos necessários para reproduzir o processamento dos dados,
-% o treino, a avaliação, as figuras, as tabelas e as submissões no Kaggle. Incluir as versões do
-% software, as sementes aleatórias e as localizações dos scripts e dos ficheiros de saída relevantes.
-%
-% Exemplo:
-% \begin{verbatim}
-% Comando exato para a preparação dos dados
-% Comando exato para o treino e a avaliação do modelo
-% Comando exato para a geração da submissão
-% \end{verbatim}
-
-% Exemplo opcional de figura:
-% \begin{figure}[htbp]
-%   \centering
-%   \includegraphics[width=0.8\linewidth]{figures/example.pdf}
-%   \caption{Descreve a figura e a sua principal conclusão.}
-%   \label{fig:example}
-% \end{figure}
-
-% Exemplo opcional de tabela:
-% \begin{table}[htbp]
-%   \centering
-%   \caption{Comparar os modelos desenvolvidos.}
-%   \label{tab:model-comparison}
-%   \begin{tabular}{lrr}
-%     \toprule
-%     Modelo & F1 macro & Tempo de treino \\
-%     \midrule
-%     Linha de base & 0.000 & 0.0 s \\
-%     Modelo A  & 0.000 & 0.0 s \\
-%     \bottomrule
-%   \end{tabular}
-% \end{table}
-
-% Exemplo opcional de equação:
-% \begin{equation}
-%   \mathrm{F1\ macro} = \frac{1}{K} \sum_{k=1}^{K} \mathrm{F1}_k
-%   \label{eq:macro-f1}
-% \end{equation}
-
-% Referências opcionais sem pacotes adicionais:
-% \begin{thebibliography}{9}
-%   \bibitem{reference-key}
-%   Autor, \emph{Título}, Ano.
-% \end{thebibliography}
 
 \end{document}

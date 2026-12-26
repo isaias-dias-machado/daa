@@ -1,11 +1,9 @@
 # Project context
 
-Read `context/README.md` first. It maps each question to the file that answers it and
-states the per-fact authority order.
+Read `context/README.md` first.
 
-- Do not bulk-load `context/`. Read the index, then open only what the task needs.
-- The default-loaded files are this file and `context/README.md` (target ≤ 5 KB
-  total). Everything else is on demand.
+- Do not bulk-load `context/`; open only what the task needs. Default-loaded: this file
+  and `context/README.md` (≤ 5 KB total); everything else is on demand.
 - PDFs under `context/slides/` are binary; text extraction loses diagrams. Use
   `context/notes/slides-index.md` to pick the deck and page range, then extract only
   those pages: `pdftotext -layout -f N -l M "context/slides/<file>" -`.
@@ -22,9 +20,12 @@ states the per-fact authority order.
 
 ## Relatório
 
+- Este ficheiro é a fonte das diretrizes do relatório.
+- Limite do relatório: 20 páginas.
 - Basear os resultados nos do Kaggle. Avisar o utilizador se faltar no Kaggle uma
   experiência relevante.
-- Resultado em falta: `TODO` no relatório com a descrição do que falta.
+- Resultado em falta: `TODO` descritivo; pode ser comentário LaTeX (`% TODO:`).
+- Metodologia: descrever a validação cruzada; resultados na secção própria.
 - Não referenciar o código; não será avaliado.
 - Texto direto para leitura humana, sem rodeios e com o mínimo de ruído; na dúvida,
   parágrafos curtos.
