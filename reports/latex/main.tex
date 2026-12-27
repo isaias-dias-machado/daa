@@ -57,21 +57,50 @@ dentro de cinco folds externos, com uma divisão interna por fold. O valor de
 \subsection{Configuração experimental}
 
 \subsection{Seleção de variáveis}
-Primeiro, a informação mútua entre cada coluna e o alvo, com correção por dez
-baralhamentos, seleciona as 120 colunas principais. A união dessas colunas com
-as 31 colunas numéricas resulta em 136 candidatas.
+A seleção foi dividida em fases. A primeira, já executada, é exploratória e
+otimista: escolhe as variáveis usando todos os dados de treino e só depois
+avalia os subconjuntos por validação cruzada. Serve para comparar candidatos,
+não como estimativa final do desempenho. A segunda fase só se justifica se a
+redução mantiver resultados próximos da linha de base.
 
-Depois, as candidatas são ordenadas pela diminuição média do F1 macro quando uma
-coluna é permutada. A primeira ordenação usa uma floresta aleatória com
-codificação ordinal, em cinco folds. Nas 20 primeiras colunas, comparamos esta
-ordenação com a do modelo final por correlação de Spearman. Se a corrélation for
-superior a \(0{,}7\), mantém-se a primeira; caso contrário, as 136 candidatas são
-reordenadas com o modelo final.
+\paragraph{Triagem por informação mútua (MI).}
+Na primeira fase, a informação mútua (MI) entre cada coluna e o alvo, com
+correção por dez baralhamentos, seleciona as 120 colunas principais. A união
+dessas colunas com as 31 colunas numéricas resulta em 136 candidatas. Este
+filtro univariado reduz o custo da ordenação, mas não mede a utilidade de cada
+coluna no modelo final.
 
+\paragraph{Ordenação por importância de permutação (PI).}
+As candidatas são ordenadas pela diminuição média do F1 macro quando uma coluna
+é permutada -- a importância de permutação (PI). A primeira ordenação usa uma
+floresta aleatória com codificação ordinal, em cinco folds. Nas 20 primeiras
+colunas, comparamos esta ordenação com a do modelo final por correlação de
+Spearman. Se a correlação for superior a \(0{,}7\), mantém-se a primeira; caso
+contrário, as 136 candidatas são reordenadas com o modelo final.
+
+\paragraph{Escolha do número de variáveis.}
 Testamos \(k \in \{10,15,20,30,40,60,80\}\). A perda é a diferença entre o F1
-macro da linha de base e o do subconjunto. A regra pré-registada escolhe o menor
-\(k\) com perda média até \(0{,}005\) e perda média na pior repetição até
-\(0{,}010\).
+macro da linha de base e o do subconjunto, calculada nos mesmos folds. A regra
+pré-registada escolhe o menor \(k\) com perda média até \(0{,}005\) e perda média
+na pior repetição até \(0{,}010\).
+
+% TODO: Rever a reprodutibilidade da regra de k antes de fechar a seleção. O
+% notebook grava `worst_repeat_difference = per_repeat.min()` e testa
+% `per_repeat.min() >= -0.010`; isso não mede a perda máxima descrita acima.
+% Nos folds, k=60 tem maior perda média entre repetições 0,000833 (cumpre a
+% regra), mas o CSV marca `passes=False` porque o mínimo é -0,010196. Corrigir,
+% regenerar os artefactos e confirmar se k=40 continua a ser a escolha.
+
+\paragraph{Segunda fase, se justificada.}
+O diagnóstico aninhado já realizado é apenas parcial. Se a primeira fase
+justificar a redução, uma segunda fase confirmatória deve repetir toda a
+seleção dentro de folds externos e só então comparar o procedimento com a
+linha de base.
+% TODO: Planear a segunda fase com validação aninhada completa: repetir MI, PI
+% e a escolha de k dentro de cada fold externo, com pré-processamento e afinação
+% apenas nos dados de treino internos; comparar o procedimento completo com a
+% linha de base e registar a estabilidade das listas. Não usar o diagnóstico
+% parcial como estimativa final.
 
 \section{Conjunto de dados}
 \subsection{Descrição e exploração}
@@ -131,30 +160,37 @@ quando presente. Removemos ainda \texttt{REFYEAR}, \texttt{REFMONTH},
 A linha de base com as 255 entradas obteve F1 macro
 \(0{,}4531 \pm 0{,}0096\) nos 15 folds.
 
-A corrélation de Spearman entre as duas ordenações foi \(0{,}492\), abaixo do
+A correção de Spearman entre as duas ordenações foi \(0{,}492\), abaixo do
 limiar de \(0{,}7\). Por isso, a lista final usa a reordenação com o modelo final.
 
-Aplicando a regra aos resultados por fold, \(k=40\) é o menor conjunto aprovado:
-F1 macro \(0{,}4519 \pm 0{,}0104\), perda média \(0{,}00118\) e perda da pior
-repetição \(0{,}00950\). \(k=60\) também cumpre a regra, com F1 macro médio
-\(0{,}4587\), perda média \(-0{,}00562\) e perda da pior repetição
-\(0{,}00083\). A regra escolhe \(k=40\) por ser o menor conjunto.
+Aplicando a regra pré-registada aos resultados por fold, \(k=40\) é o menor
+conjunto aprovado: F1 macro \(0{,}4519 \pm 0{,}0104\), perda média \(0{,}00118\)
+e perda média na pior repetição \(0{,}00950\). \(k=60\) também cumpre a regra,
+com F1 macro médio \(0{,}4587\), perda média \(-0{,}00562\) e perda média na pior
+repetição \(0{,}00083\). A regra escolhe \(k=40\) por ser o menor conjunto, e não
+porque \(k=60\) tenha pior desempenho médio.
+
+No varrimento gravado, \(k=60\) foi marcado como reprovado por ter sido usado
+o mínimo da diferença assinada (\(-0{,}01020\)) em vez da maior perda média entre
+repetições (\(0{,}00083\)). A escolha de \(k\) fica, por isso, provisória até esta
+divergência de reprodutibilidade ser corrigida.
 
 O diagnóstico aninhado obteve F1 macro \(0{,}4382 \pm 0{,}0119\) (desvio padrão
 populacional entre os cinco folds), \(0{,}0137\) abaixo da média com \(k=40\).
 A interseção entre as listas aninhadas e a lista final foi de 20--27 das 40
 colunas. Como \(k\) e o algoritmo de ordenação ficaram fixos, este é um
-diagnóstico parcial do otimismo, não uma estimativa final não enviesada.
+diagnóstico parcial do otimismo, não uma estimativa final não enviesada. Não
+substitui a segunda fase confirmatória planeada na metodologia.
 
 \clearpage
 \subsection{Resultados da competição}
 \begin{table}[htbp]
   \centering
-  \caption{F1 macro na validação cruzada e pontuação pública no Kaggle.}
+  \caption{F1 macro na validação cruzada local e pontuação pública no Kaggle.}
   \label{tab:resultados-competicao}
   \begin{tabular}{lrr}
     \toprule
-    Modelo & Validação cruzada & Kaggle \\
+    Modelo & CV local & Kaggle público \\
     \midrule
     Todas as variáveis & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
     Gradient boosting com 40 variáveis & \(0{,}4519 \pm 0{,}0104\) & -- \\
@@ -167,8 +203,11 @@ diagnóstico parcial do otimismo, não uma estimativa final não enviesada.
 % TODO: Completar a pontuação pública do Kaggle para gradient boosting com k=40;
 % a submissão não consta da listagem do Kaggle.
 
-A validação cruzada usa folds dos dados de treino; o Kaggle avalia o conjunto de
-teste da competição. A comparação é, por isso, descriptiva.
+A coluna ``CV local'' reproduz os valores de \texttt{outputs/leaderboard.csv}
+(média \(\pm\) desvio padrão nos 15 folds), para comparar cada pontuação pública
+disponível com o resultado local correspondente. A validação cruzada usa folds
+dos dados de treino; o Kaggle avalia o conjunto de teste da competição. A
+comparação é, por isso, descritiva.
 
 \subsection{Interpretabilidade dos modelos}
 
