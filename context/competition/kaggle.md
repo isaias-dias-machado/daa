@@ -135,7 +135,7 @@ See `../assignment/deliverables.md` for the full checklist.
 
 ## Notes on stored results
 
-`reports/01_feature_selection_review.md` contains model outputs produced from
+`../../archive/01_feature_selection_review.md` contains model outputs produced from
 `data_v1/` (238 columns, including `WGT`). Current `data/` has 237 columns and no
 `WGT`; those outputs were not regenerated. Label them "stored outputs from
 `data_v1/`" until they are rerun on the current data.

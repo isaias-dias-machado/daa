@@ -11,7 +11,7 @@ This directory is a map, not a library. Open only the file that answers your que
 | Competition rules, target coding, submission format? | `competition/kaggle.md` |
 | Dataset shapes, class counts, ID rules? | `competition/data-dictionary.md` |
 | How are raw text columns turned into numbers (recoding)? | `competition/data-dictionary.md` § "Recoded frame"; code in `../src/daa/features/recode.py` |
-| What did we already find in the data? | `../reports/01_feature_selection_review.md` |
+| What did we already find in the data? | `../archive/01_feature_selection_review.md` |
 | Which slide deck covers this method, and on which pages? | `notes/slides-index.md` |
 | Corrected study notes | `notes/ml-reference.md` |
 | How do I explain a model's predictions (importance, SHAP)? | `notes/ml-reference.md` §12 |
@@ -41,7 +41,7 @@ the conflict is logged here.
 | 475 = 237 + 236 + 2 (sum, not union) | resolved | `competition/data-dictionary.md` |
 | Deadlines are absolute, not “2 months to go” | resolved | `assignment/deliverables.md` |
 | There are 2 tasks, a 20-page report, a checkpoint, presentations, peer assessment | resolved | `assignment/enunciado.md` |
-| `reports/01` outputs are from `data_v1/`, not regenerated | nuance | `../reports/01_feature_selection_review.md` |
+| `reports/01` outputs are from `data_v1/`, not regenerated | nuance | `../archive/01_feature_selection_review.md` |
 
 ## Rules
 
