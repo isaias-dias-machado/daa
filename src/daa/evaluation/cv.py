@@ -79,6 +79,58 @@ def _feature_count(fitted_estimator) -> int:
     return 0
 
 
+def _fit_fold(estimator, X: pd.DataFrame, y: pd.Series, fold: Fold):
+    """Fit one fold; return ``(score row, OOF frame, n_features)``.
+
+    Module-level so joblib can pickle it when ``run_cv(n_jobs=...)`` runs
+    folds in parallel worker processes.
+    """
+    X_train = X.iloc[fold.train_idx]
+    X_validation = X.iloc[fold.val_idx]
+    y_train = y.iloc[fold.train_idx]
+    y_validation = y.iloc[fold.val_idx]
+
+    model = clone(estimator)
+    started = time.perf_counter()
+    model.fit(X_train, y_train)
+    fit_time = time.perf_counter() - started
+
+    started = time.perf_counter()
+    predictions = model.predict(X_validation)
+    score_time = time.perf_counter() - started
+
+    row: dict[str, float] = {
+        "repeat": fold.repeat,
+        "fold": fold.fold,
+        "fit_time": fit_time,
+        "score_time": score_time,
+    }
+    for metric_name, metric_function in METRICS.items():
+        row[metric_name] = metric_function(y_validation, predictions)
+
+    oof = pd.DataFrame(
+        {
+            "row_index": X_validation.index,
+            "repeat": fold.repeat,
+            "fold": fold.fold,
+            "y_true": np.asarray(y_validation),
+            "y_pred": np.asarray(predictions),
+        }
+    ).reset_index(drop=True)
+
+    if hasattr(model, "predict_proba"):
+        probabilities = model.predict_proba(X_validation)
+        probability_columns = [f"proba_{label}" for label in model.classes_]
+        oof = pd.concat(
+            [
+                oof,
+                pd.DataFrame(probabilities, columns=probability_columns),
+            ],
+            axis=1,
+        )
+    return row, oof, _feature_count(model)
+
+
 def run_cv(
     estimator,
     X: pd.DataFrame,
@@ -90,6 +142,7 @@ def run_cv(
     params: dict[str, Any] | None = None,
     repeats: int | None = None,
     fit_full: bool = False,
+    n_jobs: int = 1,
 ) -> RunResult:
     """Fit ``estimator`` on every fold and collect scores and OOF predictions.
 
@@ -102,6 +155,11 @@ def run_cv(
             ``save=False`` so a partial run never lands on the leaderboard as
             if it were the full scheme. Record it in ``params`` yourself when
             saving.
+        n_jobs: workers for the fold loop (``joblib.Parallel``). ``1`` (the
+            default) runs folds sequentially in this process; ``-1`` uses all
+            cores. Folds are independent fits, so this parallelises cleanly;
+            keep BLAS single-threaded inside each worker to avoid
+            oversubscription.
 
     Failure modes:
         ``TypeError`` when ``X`` is not a DataFrame (column names matter for
@@ -125,53 +183,17 @@ def run_cv(
     oof_parts: list[pd.DataFrame] = []
     n_features = 0
 
-    for fold in folds:
-        X_train = X.iloc[fold.train_idx]
-        X_validation = X.iloc[fold.val_idx]
-        y_train = y.iloc[fold.train_idx]
-        y_validation = y.iloc[fold.val_idx]
+    if n_jobs == 1:
+        fold_results = [_fit_fold(estimator, X, y, fold) for fold in folds]
+    else:
+        fold_results = joblib.Parallel(n_jobs=n_jobs)(
+            joblib.delayed(_fit_fold)(estimator, X, y, fold) for fold in folds
+        )
 
-        model = clone(estimator)
-        started = time.perf_counter()
-        model.fit(X_train, y_train)
-        fit_time = time.perf_counter() - started
-
-        started = time.perf_counter()
-        predictions = model.predict(X_validation)
-        score_time = time.perf_counter() - started
-
-        n_features = n_features or _feature_count(model)
-        row: dict[str, float] = {
-            "repeat": fold.repeat,
-            "fold": fold.fold,
-            "fit_time": fit_time,
-            "score_time": score_time,
-        }
-        for metric_name, metric_function in METRICS.items():
-            row[metric_name] = metric_function(y_validation, predictions)
+    for row, oof, fold_n_features in fold_results:
         fold_rows.append(row)
-
-        oof = pd.DataFrame(
-            {
-                "row_index": X_validation.index,
-                "repeat": fold.repeat,
-                "fold": fold.fold,
-                "y_true": np.asarray(y_validation),
-                "y_pred": np.asarray(predictions),
-            }
-        ).reset_index(drop=True)
-
-        if hasattr(model, "predict_proba"):
-            probabilities = model.predict_proba(X_validation)
-            probability_columns = [f"proba_{label}" for label in model.classes_]
-            oof = pd.concat(
-                [
-                    oof,
-                    pd.DataFrame(probabilities, columns=probability_columns),
-                ],
-                axis=1,
-            )
         oof_parts.append(oof)
+        n_features = n_features or fold_n_features
 
     oof = pd.concat(oof_parts, ignore_index=True)
     probability_columns = [f"proba_{label}" for label in label_list]

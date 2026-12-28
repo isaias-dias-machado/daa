@@ -16,6 +16,7 @@ FAST_PARAMS = {
     "extra_trees": {"n_estimators": 20},
     "hist_gb": {"max_iter": 20},
     "logreg": {"max_iter": 500},
+    "mlp": {"hidden_layer_sizes": (8,), "max_iter": 30, "early_stopping": False},
 }
 
 

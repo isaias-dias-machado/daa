@@ -61,6 +61,7 @@ def run_experiment(
     repeats: int | None = None,
     estimator=None,
     fit_full: bool = False,
+    n_jobs: int = 1,
     save: bool = True,
     output_dir: str | Path | None = None,
 ) -> RunResult:
@@ -104,6 +105,9 @@ def run_experiment(
             (calibrated / wrapped / ensemble estimators). ``params["model"]``
             then records ``type(estimator).__name__``.
         fit_full: also fit on all rows, which is required for a submission.
+        n_jobs: parallel workers for the CV fold loop, forwarded to
+            ``run_cv``. ``1`` (the default) is sequential; ``-1`` uses all
+            cores.
         save: write the run directory and leaderboard row.
         output_dir: override ``outputs/runs`` (useful in tests).
 
@@ -192,6 +196,8 @@ def run_experiment(
         params["search"] = search_record
     if repeats is not None:
         params["repeats"] = repeats
+    if n_jobs != 1:
+        params["n_jobs"] = n_jobs
 
     result = run_cv(
         pipeline,
@@ -202,6 +208,7 @@ def run_experiment(
         params=params,
         repeats=repeats,
         fit_full=fit_full,
+        n_jobs=n_jobs,
     )
     if save:
         write_run(result, output_dir=output_dir)
