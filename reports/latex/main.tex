@@ -88,6 +88,16 @@ na pior repetição até \(0{,}010\).
 % regra), mas o CSV marca `passes=False` porque o mínimo é -0,010196. Corrigir,
 % regenerar os artefactos e confirmar se k=40 continua a ser a escolha.
 
+As comparações entre CV local e Kaggle são: \(0{,}4531\) contra \(0{,}46\)
+com todas as variáveis; \(0{,}4629\) contra \(0{,}44\) na regressão logística;
+e \(0{,}4522\) contra \(0{,}43\) no XGBoost. O gradient boosting com \(k=40\)
+obteve \(0{,}4519\) na CV local, mas não tem pontuação pública no Kaggle.
+
+O diagnóstico aninhado desse modelo obteve \(0{,}4382\), \(0{,}0137\) abaixo
+da CV local -- cerca de \(1{,}4\) pontos percentuais ou 3\% em termos relativos.
+Isto indica otimismo parcial da seleção; sem a pontuação em falta, não pode ser
+confirmado diretamente no Kaggle.
+
 \section{Conjunto de dados}
 \subsection{Descrição e exploração}
 
