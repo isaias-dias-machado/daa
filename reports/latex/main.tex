@@ -102,6 +102,7 @@ comparação é descriptiva porque os conjuntos de avaliação diferem.
     Modelo & Variáveis & CV local & Kaggle público \\
     \midrule
     Gradient boosting & 255 & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
+    Gradient boosting & 40 & \(0{,}4519 \pm 0{,}0104\) & \(0{,}44\) \\
     Regressão logística & 40 & \(0{,}4629 \pm 0{,}0077\) & \(0{,}44\) \\
     XGBoost & 40 & \(0{,}4522 \pm 0{,}0080\) & \(0{,}43\) \\
     \bottomrule
@@ -111,7 +112,8 @@ comparação é descriptiva porque os conjuntos de avaliação diferem.
 Repetindo a triagem e a ordenação dentro dos folds de treino, o gradient
 boosting com \(k=40\) obteve \(0{,}4382\), contra \(0{,}4519\) na CV local. A
 descida de \(0{,}0137\) no F1 macro corresponde a uma redução relativa de
-cerca de 3\% face à CV local e indica otimismo parcial da seleção.
+cerca de 3\% face à CV local e indica otimismo parcial da seleção. O resultado
+público de \(0{,}44\) ficou próximo do diagnóstico.
 
 \section{Conjunto de dados}
 \subsection{Descrição e exploração}
@@ -200,14 +202,17 @@ pode subestimar o otimismo total. Não é um valor final não enviesado.
 \clearpage
 \subsection{Resultados da competição}
 A Tabela~\ref{tab:resultados-competicao} mostra que o melhor resultado público
-foi \(0{,}46\), com gradient boosting e todas as variáveis. A regressão
-logística liderava na CV local (\(0{,}4629\)), mas obteve \(0{,}44\) no Kaggle;
+foi \(0{,}46\), com gradient boosting e 255 variáveis. Com 40 variáveis, o mesmo
+modelo obteve \(0{,}44\), \(0{,}02\) abaixo.
+
+Na CV local, a perda entre esses dois conjuntos foi apenas \(0{,}0012\). A
+regressão logística liderava (\(0{,}4629\)), mas obteve \(0{,}44\) no Kaggle;
 o XGBoost obteve \(0{,}43\), contra \(0{,}4522\) na CV local.
 
-A CV usa os dados de treino e o Kaggle avalia o conjunto de teste, com
-pontuações públicas arredondadas a duas casas decimais. As diferenças não
-isolam o efeito da seleção, pois comparam modelos e conjuntos de avaliação
-diferentes.
+A CV usa os dados de treino e o Kaggle avalia o conjunto de teste. A CV local de
+\(k=40\) ficou \(0{,}0119\) acima do resultado público; com conjuntos de
+avaliação diferentes e pontuações arredondadas, esta diferença não isola o
+efeito da seleção.
 
 \subsection{Interpretabilidade dos modelos}
 
