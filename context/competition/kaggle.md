@@ -1,5 +1,7 @@
 <!--
 Derived from the Kaggle competition page for ML@DAA 2026/2027. Written 2026-10-30.
+Re-checked against the live page on 2026-12-28: target coding confirmed and
+variable-family descriptions updated from the page text.
 Re-check the live competition page before submitting; rules can change.
 Competition entry (this is not an invite token): https://www.kaggle.com/competitions/DAA
 The private invite link is deliberately not recorded anywhere in this repository.
@@ -31,7 +33,9 @@ tasks; see `../assignment/enunciado.md`.
 - Train: `data/dataset_train.csv`, 10,962 rows × 237 columns.
 - Test: `data/dataset_test_X.csv`, 3,655 rows × 236 columns.
 - 236 explanatory features. The training table has 237 columns because it also
-  contains the target `AGE_RANGE`.
+  contains the target `AGE_RANGE`. (The page text says "237 explanatory
+  variables"; the measured files have 236 features plus the target. Treated as
+  loose wording on the page, not as a measured fact.)
 - `PID` and `HHID` are identifiers and must not be used as model features.
 
 ### Feature groups
@@ -47,7 +51,7 @@ tasks; see `../assignment/enunciado.md`.
 | `JOBISCO_COD`, `LOCNACE_COD` | Main occupation and economic activity sector |
 | `HHINCOME` | Quintile of net monthly income per equivalised adult |
 | `HS1`, `HS2`, `HS3` | Self-perceived health, long-standing health problems, degree of limitation in daily activities |
-| `CD1A`–`CD1P` | Binary indicators of chronic diseases/conditions in the past 12 months |
+| `CD1A`–`CD1P` | Binary indicators of chronic diseases/conditions in the past 12 months; the page names hypertension, diabetes, depression and chronic pain |
 | `PL1`–`PL9` | Difficulty and use of aids for sensory and motor functions |
 | `PC1A`–`PC1E` | Difficulty and need for help in personal care activities |
 | `HA1A`–`HA1G` | Difficulty in household and administrative tasks |
@@ -58,6 +62,11 @@ tasks; see `../assignment/enunciado.md`.
 | `AL1`–`AL6` | Alcohol consumption frequency/volume and heavy episodic drinking |
 | `SS1`–`SS3` | Social support, contact network, perceived help availability |
 | `AGE_RANGE` | Target — age group of the individual |
+
+Page wording (re-checked 2026-12-28): `PL1`–`PL9` are vision/hearing/mobility
+difficulties; `PC1A`–`PC1E` and `HA1A`–`HA1G` are autonomy in daily tasks;
+`PE1`–`PE8` physical exercise, `IN43`–`SK6` tobacco, `AL1`–`AL6` alcohol and
+`DH1`–`IN71` dietary habits.
 
 ### Regional distribution (train)
 
@@ -86,24 +95,17 @@ The **official** Kaggle table is:
 | 6 | 40–44 | 14 | 80–84 |
 | 7 | 45–49 | 15 | 85+ |
 
-### Disputed: band 0
+### Band 0 — resolved 2026-12-28
 
-The data is ambiguous about band 0:
+The live competition page was re-checked on 2026-12-28 and lists the 16 age
+groups in order: `15–17, 18–19, 20–24, …, 85+`. This confirms the official
+table above: **code 0 = 15–17**. The alternative hypothesis (`0 = 0–14`,
+`1 = 15–19`, from `archive/01_feature_selection_review.md`) is ruled out as
+the official coding.
 
-- Band 0 has 207 rows (1.9% of the sample): 204 are students, 163 completed
-  "Básico 3º ciclo", 39 "Básico 1º e 2º ciclo", 2 "Nenhum nível completado",
-  2 "Secundário", 1 "Pós secundário".
-- That profile fits children aged 0–14, but it also fits 15–17-year-olds: most have
-  completed basic 3rd cycle and have not completed secondary.
-- Band 1 has only 172 rows, while band 2 (20–24) has 399. A five-year 15–19 band
-  would normally be closer to band 2, which argues for the official table
-  (`1 = 18–19`).
-- The survey may cover only ages 15+, which would rule out a 0–14 band.
-
-**Status: open.** Do not state either mapping as fact. The two valid partitions are
-the official table above, or `0 = 0–14, 1 = 15–19, 2 = 20–24, …, 15 = 85+` (the
-hypothesis in `reports/01`). `0 = 0–14, 1 = 18–19` is not valid because it skips
-15–17. See `../../TODO.md` for the question to the professor.
+The earlier data observations remain true but no longer block interpretation:
+band 0 has 207 rows, 204 of them students, which is consistent with
+15–17-year-olds.
 
 ## Evaluation
 
