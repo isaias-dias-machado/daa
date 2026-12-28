@@ -89,6 +89,7 @@ na pior repetição até \(0{,}010\).
 % regra), mas o CSV marca `passes=False` porque o mínimo é -0,010196. Corrigir,
 % regenerar os artefactos e confirmar se k=40 continua a ser a escolha.
 
+O Hist GB (gradient boosting baseado em histogramas) é o modelo de referência.
 A Tabela~\ref{tab:resultados-competicao} compara a média de F1 macro em 15
 folds na CV local (com desvio padrão) com a pontuação pública do Kaggle. A
 comparação é descriptiva porque os conjuntos de avaliação diferem.
@@ -101,19 +102,19 @@ comparação é descriptiva porque os conjuntos de avaliação diferem.
     \toprule
     Modelo & Variáveis & CV local & Kaggle público \\
     \midrule
-    Gradient boosting & 255 & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
-    Gradient boosting & 40 & \(0{,}4519 \pm 0{,}0104\) & \(0{,}44\) \\
+    Hist GB & 255 & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
+    Hist GB & 40 & \(0{,}4519 \pm 0{,}0104\) & \(0{,}44\) \\
     Regressão logística & 40 & \(0{,}4629 \pm 0{,}0077\) & \(0{,}44\) \\
     XGBoost & 40 & \(0{,}4522 \pm 0{,}0080\) & \(0{,}43\) \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Repetindo a triagem e a ordenação dentro dos folds de treino, o gradient
-boosting com \(k=40\) obteve \(0{,}4382\), contra \(0{,}4519\) na CV local. A
-descida de \(0{,}0137\) no F1 macro corresponde a uma redução relativa de
-cerca de 3\% face à CV local e indica otimismo parcial da seleção. O resultado
-público de \(0{,}44\) ficou próximo do diagnóstico.
+Repetindo a triagem e a ordenação dentro dos folds de treino, o Hist GB com
+\(k=40\) obteve \(0{,}4382\), contra \(0{,}4519\) na CV local. A descida de
+\(0{,}0137\) no F1 macro corresponde a uma redução relativa de cerca de 3\%
+face à CV local e indica otimismo parcial da seleção. O resultado público de
+\(0{,}44\) ficou próximo do diagnóstico.
 
 \section{Conjunto de dados}
 \subsection{Descrição e exploração}
@@ -202,7 +203,7 @@ pode subestimar o otimismo total. Não é um valor final não enviesado.
 \clearpage
 \subsection{Resultados da competição}
 A Tabela~\ref{tab:resultados-competicao} mostra que o melhor resultado público
-foi \(0{,}46\), com gradient boosting e 255 variáveis. Com 40 variáveis, o mesmo
+foi \(0{,}46\), com Hist GB e 255 variáveis. Com 40 variáveis, o mesmo
 modelo obteve \(0{,}44\), \(0{,}02\) abaixo.
 
 Na CV local, a perda entre esses dois conjuntos foi apenas \(0{,}0012\). A
