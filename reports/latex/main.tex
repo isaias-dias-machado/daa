@@ -162,10 +162,14 @@ repetições (\(0{,}00083\)). A escolha de \(k\) fica, por isso, provisória at�
 divergência de reprodutibilidade ser corrigida.
 
 O diagnóstico aninhado obteve F1 macro \(0{,}4382 \pm 0{,}0119\) (desvio padrão
-populacional entre os cinco folds), \(0{,}0137\) abaixo da média com \(k=40\).
+populacional entre os cinco folds). Face à média local de \(0{,}4519\) com
+\(k=40\), a diferença é de \(0{,}0137\), cerca de \(1{,}4\) pontos percentuais
+ou 3\% em termos relativos. Esta é a estimativa de otimismo da seleção.
+
 A interseção entre as listas aninhadas e a lista final foi de 20--27 das 40
-colunas. Como \(k\) e o algoritmo de ordenação ficaram fixos, este é um
-diagnóstico parcial do otimismo, não uma estimativa final não enviesada.
+colunas. A diferença é da mesma ordem do desvio padrão entre folds e, como
+\(k\) e o algoritmo de ordenação ficaram fixos, a estimativa é parcial e pode
+subestimar o otimismo total. Não é um valor final não enviesado.
 
 \clearpage
 \subsection{Resultados da competição}
@@ -189,10 +193,18 @@ diagnóstico parcial do otimismo, não uma estimativa final não enviesada.
 % a submissão não consta da listagem do Kaggle.
 
 A coluna ``CV local'' reproduz os valores de \texttt{outputs/leaderboard.csv}
-(média \(\pm\) desvio padrão nos 15 folds), para comparar cada pontuação pública
-disponível com o resultado local correspondente. A validação cruzada usa folds
-dos dados de treino; o Kaggle avalia o conjunto de teste da competição. A
-comparação é, por isso, descritiva.
+(média \(\pm\) desvio padrão nos 15 folds). Nas três submissões com pontuação
+publica, as diferenças aproximadas entre Kaggle e CV local são \(+0{,}0069\)
+com todas as variáveis, \(-0{,}0229\) na regressão logística e \(-0{,}0222\) no
+XGBoost. O melhor resultado público foi \(0{,}46\), com todas as variáveis; a
+regressão logística liderava na CV local (\(0{,}4629\)), mas obteve \(0{,}44\)
+no Kaggle.
+
+A CV usa os dados de treino e o Kaggle avalia o conjunto de teste, com
+pontuações públicas arredondadas a duas casas decimais. As diferenças não
+isolam o efeito da seleção, pois comparam modelos e conjuntos de avaliação
+diferentes. Sem a pontuação do gradient boosting com \(k=40\), não é possível
+confirmar diretamente o otimismo dessa seleção no Kaggle.
 
 \subsection{Interpretabilidade dos modelos}
 
