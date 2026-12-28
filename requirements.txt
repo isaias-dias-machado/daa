@@ -6,3 +6,10 @@ joblib==1.6.0
 matplotlib==3.10.1
 threadpoolctl==3.7.0
 xgboost==3.4.1
+
+# PyTorch (CPU) — deliberately NOT pinned above: the `+cpu` wheel exists only
+# on the PyTorch index, so a plain `pip install -r requirements.txt` would
+# fail to find it. Install once with:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Needed by src/daa/models/torch_mlp.py and scripts/torch_mlp_f1_curves.py;
+# tests/test_torch_mlp.py skips automatically when torch is absent.
