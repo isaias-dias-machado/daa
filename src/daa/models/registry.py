@@ -18,6 +18,7 @@ from sklearn.ensemble import (
     RandomForestClassifier,
 )
 from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
@@ -43,6 +44,7 @@ MODELS: dict[str, ModelFactory] = {
     ),
     "hist_gb": partial(HistGradientBoostingClassifier, random_state=SEED),
     "xgboost": partial(XGBClassifier, random_state=SEED),
+    "svm": SVC,
 }
 
 MODEL_NAMES = tuple(MODELS)

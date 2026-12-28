@@ -44,6 +44,10 @@ SEARCH_SPACES: dict[str, dict[str, list[object]]] = {
         "clf__max_depth": [3, 6],
         "clf__min_child_weight": [1, 5],
     },
+    "svm": {
+    "clf__C": [1, 10],
+    "clf__gamma": ["scale", 0.01],
+    },
 }
 
 SEARCH_KINDS = ("grid", "random")
