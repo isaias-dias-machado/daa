@@ -57,18 +57,15 @@ dentro de cinco folds externos, com uma divisão interna por fold. O valor de
 \subsection{Configuração experimental}
 
 \subsection{Seleção de variáveis}
-A seleção foi dividida em fases. A primeira, já executada, é exploratória e
-otimista: escolhe as variáveis usando todos os dados de treino e só depois
-avalia os subconjuntos por validação cruzada. Serve para comparar candidatos,
-não como estimativa final do desempenho. A segunda fase só se justifica se a
-redução mantiver resultados próximos da linha de base.
+A seleção é exploratória e otimista: escolhe as variáveis usando todos os dados
+de treino e só depois avalia os subconjuntos por validação cruzada. Serve para
+comparar candidatos, não como estimativa final do desempenho.
 
 \paragraph{Triagem por informação mútua (MI).}
-Na primeira fase, a informação mútua (MI) entre cada coluna e o alvo, com
-correção por dez baralhamentos, seleciona as 120 colunas principais. A união
-dessas colunas com as 31 colunas numéricas resulta em 136 candidatas. Este
-filtro univariado reduz o custo da ordenação, mas não mede a utilidade de cada
-coluna no modelo final.
+A informação mútua (MI) entre cada coluna e o alvo, com correção por dez
+baralhamentos, seleciona as 120 colunas principais. A união dessas colunas com
+as 31 colunas numéricas resulta em 136 candidatas. Este filtro univariado reduz
+o custo da ordenação, mas não mede a utilidade de cada coluna no modelo final.
 
 \paragraph{Ordenação por importância de permutação (PI).}
 As candidatas são ordenadas pela diminuição média do F1 macro quando uma coluna
@@ -90,17 +87,6 @@ na pior repetição até \(0{,}010\).
 % Nos folds, k=60 tem maior perda média entre repetições 0,000833 (cumpre a
 % regra), mas o CSV marca `passes=False` porque o mínimo é -0,010196. Corrigir,
 % regenerar os artefactos e confirmar se k=40 continua a ser a escolha.
-
-\paragraph{Segunda fase, se justificada.}
-O diagnóstico aninhado já realizado é apenas parcial. Se a primeira fase
-justificar a redução, uma segunda fase confirmatória deve repetir toda a
-seleção dentro de folds externos e só então comparar o procedimento com a
-linha de base.
-% TODO: Planear a segunda fase com validação aninhada completa: repetir MI, PI
-% e a escolha de k dentro de cada fold externo, com pré-processamento e afinação
-% apenas nos dados de treino internos; comparar o procedimento completo com a
-% linha de base e registar a estabilidade das listas. Não usar o diagnóstico
-% parcial como estimativa final.
 
 \section{Conjunto de dados}
 \subsection{Descrição e exploração}
@@ -179,8 +165,7 @@ O diagnóstico aninhado obteve F1 macro \(0{,}4382 \pm 0{,}0119\) (desvio padrã
 populacional entre os cinco folds), \(0{,}0137\) abaixo da média com \(k=40\).
 A interseção entre as listas aninhadas e a lista final foi de 20--27 das 40
 colunas. Como \(k\) e o algoritmo de ordenação ficaram fixos, este é um
-diagnóstico parcial do otimismo, não uma estimativa final não enviesada. Não
-substitui a segunda fase confirmatória planeada na metodologia.
+diagnóstico parcial do otimismo, não uma estimativa final não enviesada.
 
 \clearpage
 \subsection{Resultados da competição}
