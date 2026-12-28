@@ -124,8 +124,11 @@ previsão, mas não devem ser lidos como respostas de saúde.
 \subsection{Processamento e engenharia de atributos}
 O dataset original guarda muitas respostas quantitativas como texto. Na leitura
 dos dados, regras fixas de recodificação são aplicadas linha a linha. Este processo
-converte 29 colunas em numéricas e cria uma coluna auxiliar para cada uma. Após
-recoding o dataset apresenta 265 variáveis independentes.
+converte 29 colunas em numéricas e cria uma coluna auxiliar com o sufixo
+\texttt{\_FLAG} para cada uma. Esta regista se a linha contém uma resposta
+válida, ``Sem resposta'', ``N\~{a}o aplic\'{a}vel'' ou uma falha genuína nos
+dados. Assim, quando a coluna numérica fica com um valor em falta, a auxiliar
+conserva o motivo. Após recoding o dataset apresenta 265 variáveis independentes.
 
 \begin{itemize}
   \item \textbf{Quantidades (21 colunas).} Os valores numéricos em texto são
@@ -146,8 +149,8 @@ recoding o dataset apresenta 265 variáveis independentes.
 \end{itemize}
 
 Nas colunas numéricas, ``Sem resposta'', ``N\~{a}o aplic\'{a}vel'' e as falhas
-genuínas passam a valores em falta. A coluna auxiliar preserva a distinção entre
-esses casos. Valores inesperados geram um erro, em vez de serem ignorados.
+genuínas passam a valores em falta. Valores inesperados geram um erro, em vez de
+serem ignorados.
 
 A recodificação é determinística e não usa estatísticas de outras linhas. Por
 isso, pode ser feita na leitura sem fuga de informação de validação. A imputação
