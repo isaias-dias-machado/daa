@@ -16,6 +16,7 @@
 \renewcommand{\abstractname}{Resumo}
 \renewcommand{\contentsname}{Índice}
 \renewcommand{\tablename}{Tabela}
+\renewcommand{\figurename}{Figura}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.6em}
@@ -165,6 +166,39 @@ quando presente. Removemos ainda \texttt{REFYEAR}, \texttt{REFMONTH},
 \texttt{IN13} e \texttt{AC1A}. Restam 255 entradas para o modelo: 31 numéricas,
 224 nominais e nenhuma ordinal.
 
+\subsection{Exploração de valores extremos}
+Foram construídos diagramas de caixas e bigodes para as 31 variáveis numéricas,
+usando apenas o conjunto de treino. A caixa contém 50\% dos valores centrais, a
+linha vermelha marca a mediana e os pontos além dos bigodes sinalizam extremos
+estatísticos segundo a regra de \(1{,}5\) vezes o intervalo interquartil (IQR).
+Os valores em falta ficam fora de cada gráfico, mas são preservados nos dados e
+nas colunas auxiliares.
+
+Os exemplos selecionados estão reunidos no
+\hyperlink{anexo:boxplots}{Anexo~A}.
+\begin{itemize}
+  \item \textbf{Cauda superior longa.} \texttt{PE7} apresenta vários valores
+  acima do bigode superior, sem que isso baste para os classificar como erros
+  (\hyperref[fig:boxplot-pe7]{Figura~\ref*{fig:boxplot-pe7}}).
+  \item \textbf{Escala comprimida por extremos.} Em \texttt{IN55}, os valores
+  mais altos comprimem a caixa e dificultam a leitura da distribuição central
+  (\hyperref[fig:boxplot-in55]{Figura~\ref*{fig:boxplot-in55}}).
+  \item \textbf{Caixa colapsada.} Na variável discreta
+  \texttt{HHNBPERS\_0\_13\_COD}, a maioria das respostas é zero. O IQR é nulo
+  e os valores 1, 2 e 3 aparecem como pontos isolados
+  (\hyperref[fig:boxplot-hhnbpers-0-13-cod]{Figura~\ref*{fig:boxplot-hhnbpers-0-13-cod}}).
+  \item \textbf{Ausência de extremos pela regra.} \texttt{IN3} não apresenta
+  pontos além dos bigodes; isto significa apenas que a regra usada não sinaliza
+  extremos (\hyperref[fig:boxplot-in3]{Figura~\ref*{fig:boxplot-in3}}).
+\end{itemize}
+
+Como o livro de códigos do inquérito é confidencial, não foi possível definir
+limites de plausibilidade para a maioria das variáveis. Por isso, nenhum valor
+foi removido, corrigido ou limitado com base nestes diagramas. Em variáveis
+discretas ou com censura superior, os pontos extremos podem ser respostas
+vulgares. Uma eventual transformação teria de ser avaliada por análise de
+sensibilidade nos mesmos folds, e não adotada apenas pela aparência dos gráficos.
+
 \section{Modelos}
 
 \subsection{Otimização de hiperparâmetros}
@@ -224,5 +258,52 @@ efeito da seleção.
 \section{Recomendações}
 
 \section{Reprodutibilidade}
+
+\clearpage
+\hypertarget{anexo:boxplots}{}
+\phantomsection
+\section*{Anexo A --- Diagramas de caixas e bigodes selecionados}
+\addcontentsline{toc}{section}{Anexo A --- Diagramas de caixas e bigodes selecionados}
+
+Este anexo reúne quatro exemplos da exploração das 31 variáveis numéricas. Os
+diagramas usam os dados de treino após recodificação. A caixa representa o IQR,
+a linha vermelha marca a mediana e os bigodes abrangem os valores dentro de
+\(1{,}5\) vezes o IQR. Os pontos restantes são extremos estatísticos, não erros
+confirmados.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/boxplot-pe7.png}
+  \caption{\texttt{PE7}: cauda superior longa nas durações recodificadas. Os
+  pontos extremos não foram classificados como erros.}
+  \label{fig:boxplot-pe7}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/boxplot-in55.png}
+  \caption{\texttt{IN55}: valores extremos comprimem a caixa junto à origem. A
+  escala evidencia assimetria, mas não permite avaliar a plausibilidade dos
+  valores.}
+  \label{fig:boxplot-in55}
+\end{figure}
+
+\clearpage
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/boxplot-hhnbpers-0-13-cod.png}
+  \caption{\texttt{HHNBPERS\_0\_13\_COD}: IQR nulo porque a maioria das
+  respostas é zero. Os pontos em 1, 2 e 3 não devem ser interpretados
+  automaticamente como valores extremos problemáticos.}
+  \label{fig:boxplot-hhnbpers-0-13-cod}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/boxplot-in3.png}
+  \caption{\texttt{IN3}: ausência de pontos além dos bigodes. Este resultado
+  significa apenas que a regra de \(1{,}5\) vezes o IQR não sinaliza extremos.}
+  \label{fig:boxplot-in3}
+\end{figure}
 
 \end{document}
