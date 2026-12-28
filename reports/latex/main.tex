@@ -9,6 +9,7 @@
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage[hidelinks]{hyperref}
 
 % Nomes automáticos em pt-PT, sem depender de babel.
@@ -88,15 +89,24 @@ na pior repetição até \(0{,}010\).
 % regra), mas o CSV marca `passes=False` porque o mínimo é -0,010196. Corrigir,
 % regenerar os artefactos e confirmar se k=40 continua a ser a escolha.
 
-Os valores seguintes são F1 macro: médias de 15 folds na CV local contra
-pontuações públicas devolvidas pelo Kaggle para cada submissão. Para o gradient
-boosting com todas as variáveis, temos \(0{,}4531\) contra \(0{,}46\); para a
-regressão logística com 40 variáveis, \(0{,}4629\) contra \(0{,}44\); e para o
-XGBoost com 40 variáveis, \(0{,}4522\) contra \(0{,}43\).
+A Tabela~\ref{tab:resultados-competicao} compara a média de F1 macro em 15
+folds na CV local (com desvio padrão) com a pontuação pública do Kaggle. A
+comparação é descriptiva porque os conjuntos de avaliação diferem.
 
-A CV usa os dados de treino e o Kaggle avalia o conjunto de teste. A comparação
-é, por isso, descriptiva; as pontuações públicas também estão arredondadas a
-duas casas decimais.
+\begin{table}[H]
+  \centering
+  \caption{Comparação do F1 macro entre CV local e Kaggle.}
+  \label{tab:resultados-competicao}
+  \begin{tabular}{llrr}
+    \toprule
+    Modelo & Variáveis & CV local & Kaggle público \\
+    \midrule
+    Gradient boosting & 255 & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
+    Regressão logística & 40 & \(0{,}4629 \pm 0{,}0077\) & \(0{,}44\) \\
+    XGBoost & 40 & \(0{,}4522 \pm 0{,}0080\) & \(0{,}43\) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 Repetindo a triagem e a ordenação dentro dos folds de treino, o gradient
 boosting com \(k=40\) obteve \(0{,}4382\), contra \(0{,}4519\) na CV local. A
@@ -189,28 +199,10 @@ pode subestimar o otimismo total. Não é um valor final não enviesado.
 
 \clearpage
 \subsection{Resultados da competição}
-\begin{table}[htbp]
-  \centering
-  \caption{F1 macro na validação cruzada local e pontuação pública no Kaggle.}
-  \label{tab:resultados-competicao}
-  \begin{tabular}{lrr}
-    \toprule
-    Modelo & CV local & Kaggle público \\
-    \midrule
-    Todas as variáveis & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
-    Regressão logística com 40 variáveis & \(0{,}4629 \pm 0{,}0077\) & \(0{,}44\) \\
-    XGBoost com 40 variáveis & \(0{,}4522 \pm 0{,}0080\) & \(0{,}43\) \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-A coluna ``CV local'' reproduz os valores de \texttt{outputs/leaderboard.csv}
-(média \(\pm\) desvio padrão nos 15 folds). Nas três submissões com pontuação
-publica, as diferenças aproximadas entre Kaggle e CV local são \(+0{,}0069\)
-com todas as variáveis, \(-0{,}0229\) na regressão logística e \(-0{,}0222\) no
-XGBoost. O melhor resultado público foi \(0{,}46\), com todas as variáveis; a
-regressão logística liderava na CV local (\(0{,}4629\)), mas obteve \(0{,}44\)
-no Kaggle.
+A Tabela~\ref{tab:resultados-competicao} mostra que o melhor resultado público
+foi \(0{,}46\), com gradient boosting e todas as variáveis. A regressão
+logística liderava na CV local (\(0{,}4629\)), mas obteve \(0{,}44\) no Kaggle;
+o XGBoost obteve \(0{,}43\), contra \(0{,}4522\) na CV local.
 
 A CV usa os dados de treino e o Kaggle avalia o conjunto de teste, com
 pontuações públicas arredondadas a duas casas decimais. As diferenças não
