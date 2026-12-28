@@ -88,9 +88,15 @@ na pior repetição até \(0{,}010\).
 % regra), mas o CSV marca `passes=False` porque o mínimo é -0,010196. Corrigir,
 % regenerar os artefactos e confirmar se k=40 continua a ser a escolha.
 
-As comparações entre CV local e Kaggle são: \(0{,}4531\) contra \(0{,}46\)
-com todas as variáveis; \(0{,}4629\) contra \(0{,}44\) na regressão logística;
-e \(0{,}4522\) contra \(0{,}43\) no XGBoost.
+Os valores seguintes são F1 macro: médias de 15 folds na CV local contra
+pontuações públicas devolvidas pelo Kaggle para cada submissão. Para o gradient
+boosting com todas as variáveis, temos \(0{,}4531\) contra \(0{,}46\); para a
+regressão logística com 40 variáveis, \(0{,}4629\) contra \(0{,}44\); e para o
+XGBoost com 40 variáveis, \(0{,}4522\) contra \(0{,}43\).
+
+A CV usa os dados de treino e o Kaggle avalia o conjunto de teste. A comparação
+é, por isso, descriptiva; as pontuações públicas também estão arredondadas a
+duas casas decimais.
 
 Repetindo a triagem e a ordenação dentro dos folds de treino, o gradient
 boosting com \(k=40\) obteve \(0{,}4382\), contra \(0{,}4519\) na CV local. A
