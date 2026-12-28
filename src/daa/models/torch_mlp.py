@@ -68,6 +68,17 @@ def _macro_f1(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     return float(f1_score(y_true, y_pred, average="macro", zero_division=0))
 
 
+def balanced_class_weights(y: np.ndarray, n_classes: int) -> np.ndarray:
+    """Inverse-frequency weights ``N / (K * count_c)`` (sklearn's "balanced").
+
+    Computed from the training labels only — never from validation or test.
+    Rarer classes get larger weights, which pushes the loss towards the
+    macro F1 metric (every class counts equally) instead of accuracy.
+    """
+    counts = np.bincount(np.asarray(y, dtype=np.int64), minlength=n_classes).astype(np.float64)
+    return len(y) / (n_classes * np.maximum(counts, 1.0))
+
+
 @torch.no_grad()
 def _score(net: MLPNet, X: torch.Tensor, y: np.ndarray, loss_fn) -> tuple[float, float]:
     net.eval()
@@ -100,6 +111,7 @@ def train_torch_mlp(
     batch_size: int = 256,
     lr: float = 1e-3,
     weight_decay: float = 1e-4,
+    class_weight: str | None = None,
     patience: int = 20,
     seed: int = SEED,
     num_threads: int | None = None,
@@ -112,6 +124,10 @@ def train_torch_mlp(
 
     Early stopping watches **validation macro F1** (the competition metric);
     the best weights are restored before returning.
+
+    ``class_weight="balanced"`` reweights the cross-entropy by inverse class
+    frequency (from the training labels only), aligning the loss with macro
+    F1 instead of plain accuracy.
 
     Returns ``(net, history, best_epoch)``; ``history`` holds one entry per
     epoch actually run.
@@ -129,7 +145,15 @@ def train_torch_mlp(
 
     n_classes = int(max(y_train.max(), y_val.max())) + 1
     net = MLPNet(X_train_t.shape[1], n_classes, hidden)
-    loss_fn = nn.CrossEntropyLoss()
+    if class_weight is None:
+        weight_tensor = None
+    elif class_weight == "balanced":
+        weight_tensor = torch.from_numpy(
+            balanced_class_weights(y_train, n_classes).astype(np.float32)
+        )
+    else:
+        raise ValueError(f"unknown class_weight {class_weight!r}; use None or 'balanced'")
+    loss_fn = nn.CrossEntropyLoss(weight=weight_tensor)
     optimizer = torch.optim.Adam(net.parameters(), lr=lr, weight_decay=weight_decay)
 
     # The label travels with the features inside the training dataset.

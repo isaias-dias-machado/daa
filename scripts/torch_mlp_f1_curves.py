@@ -18,6 +18,7 @@ Requires torch (CPU wheel); see the note in ``requirements.txt``.
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -37,16 +38,24 @@ from daa.config import OUTPUTS_DIR, SEED
 from daa.data import explicit_spec, infer_column_spec, load_train
 from daa.features.preprocess import build_preprocessor
 from daa.features.selection import resolve_feature_set, subset_spec
-from daa.models.torch_mlp import train_torch_mlp
+from daa.models.torch_mlp import balanced_class_weights, predict_proba, train_torch_mlp
 from daa.splits import get_folds
 
 REPEAT = 0
 FOLD = 0
-PLOT_PATH = OUTPUTS_DIR / "torch_mlp_f1_curves.png"
-HISTORY_PATH = OUTPUTS_DIR / "torch_mlp_f1_history.csv"
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--class-weight", choices=["none", "balanced"], default="none")
+    parser.add_argument("--tag", default="", help="suffix appended to output filenames")
+    args = parser.parse_args()
+    class_weight = None if args.class_weight == "none" else args.class_weight
+    tag = args.tag
+    plot_path = OUTPUTS_DIR / f"torch_mlp_f1_curves{tag}.png"
+    history_path = OUTPUTS_DIR / f"torch_mlp_f1_history{tag}.csv"
+    proba_path = OUTPUTS_DIR / f"torch_mlp_val_proba{tag}.csv"
+
     X, y = load_train()
     folds = get_folds(y)
     fold = next(f for f in folds if f.repeat == REPEAT and f.fold == FOLD)
@@ -76,7 +85,16 @@ def main() -> None:
         weight_decay=1e-4,
         patience=20,
         seed=SEED,
+        class_weight=class_weight,
     )
+
+    if class_weight == "balanced":
+        n_classes = int(max(y_train.max(), y_val.max())) + 1
+        weights = balanced_class_weights(y_train, n_classes)
+        counts = np.bincount(y_train, minlength=n_classes)
+        print("class weights (balanced, computed from the train fold only):")
+        for c in range(n_classes):
+            print(f"  band {c:2d}: n={counts[c]:5d}  weight={weights[c]:.3f}")
 
     run = len(history.val_f1)
     print(f"torch threads used: {torch.get_num_threads()}")
@@ -90,6 +108,12 @@ def main() -> None:
         f"| val F1 {history.val_f1[-1]:.4f}"
     )
 
+    proba = predict_proba(net, X_val)
+    proba_df = pd.DataFrame(proba, columns=[f"proba_{c}" for c in range(proba.shape[1])])
+    proba_df.insert(0, "y_true", y_val)
+    proba_df.to_csv(proba_path, index=False)
+    print(f"wrote {proba_path}")
+
     history_df = pd.DataFrame(
         {
             "epoch": np.arange(run),
@@ -99,8 +123,8 @@ def main() -> None:
             "val_loss": history.val_loss,
         }
     )
-    history_df.to_csv(HISTORY_PATH, index=False)
-    print(f"wrote {HISTORY_PATH}")
+    history_df.to_csv(history_path, index=False)
+    print(f"wrote {history_path}")
 
     epochs = np.arange(run)
     fig, ax = plt.subplots(figsize=(9, 5.5))
@@ -131,13 +155,13 @@ def main() -> None:
     ax.set_title(
         "MLP em PyTorch (softmax) — F1 macro em ambos os conjuntos\n"
         f"fold frozen repeat={REPEAT} fold={FOLD} · feature set 'selected' · "
-        f"early stopping parou na época {run - 1}"
+        f"class_weight={args.class_weight} · early stopping parou na época {run - 1}"
     )
     ax.legend(loc="upper left")
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    fig.savefig(PLOT_PATH, dpi=150)
-    print(f"wrote {PLOT_PATH}")
+    fig.savefig(plot_path, dpi=150)
+    print(f"wrote {plot_path}")
 
 
 if __name__ == "__main__":

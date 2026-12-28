@@ -9,7 +9,13 @@ torch = pytest.importorskip("torch")
 
 from daa.config import SEED
 from daa.evaluation.metrics import macro_f1
-from daa.models.torch_mlp import MLPNet, predict, predict_proba, train_torch_mlp
+from daa.models.torch_mlp import (
+    MLPNet,
+    balanced_class_weights,
+    predict,
+    predict_proba,
+    train_torch_mlp,
+)
 
 
 def _toy_data(n: int = 300, n_features: int = 10, n_classes: int = 3, seed: int = 0):
@@ -54,3 +60,29 @@ def test_history_scores_both_sets_every_epoch():
     assert macro_f1(y[200:], predict(net, X[200:])) == pytest.approx(
         history.val_f1[best_epoch], abs=1e-5
     )
+
+
+def test_balanced_class_weights_are_inverse_frequency():
+    y = np.array([0, 0, 0, 0, 1, 1, 2], dtype=np.int64)  # counts 4, 2, 1; N=7, K=3
+    weights = balanced_class_weights(y, 3)
+    assert np.allclose(weights, [7 / 12, 7 / 6, 7 / 3])
+    assert weights[2] > weights[1] > weights[0]  # rarer class weighs more
+
+
+def test_weighted_training_runs_and_records_history():
+    X, y = _toy_data()
+    _, history, _ = train_torch_mlp(
+        X[:200], y[:200], X[200:], y[200:],
+        hidden=(8,), epochs=3, patience=3, seed=SEED, class_weight="balanced",
+    )
+    assert len(history.val_f1) >= 1
+    assert len(history.train_f1) == len(history.val_f1)
+
+
+def test_unknown_class_weight_raises():
+    X, y = _toy_data()
+    with pytest.raises(ValueError, match="unknown class_weight"):
+        train_torch_mlp(
+            X[:200], y[:200], X[200:], y[200:],
+            hidden=(8,), epochs=1, patience=1, seed=SEED, class_weight="bogus",
+        )
