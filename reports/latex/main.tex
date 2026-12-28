@@ -195,11 +195,12 @@ coluna. Na ausência do livro de códigos, os pontos além dos bigodes foram
 tratados apenas como extremos estatísticos, não como erros confirmados. Nenhum
 valor foi removido ou modificado exclusivamente com base nesta análise.
 
-Devido aos valores extremos observados, a normalização min--max e a
-standardização baseada na média e no desvio padrão podem ser influenciadas por
-essas observações. A adequabilidade do escalonamento deve, por isso, ser avaliada
-por validação cruzada, podendo ser comparada com um escalonamento robusto baseado
-na mediana e no intervalo interquartil.
+Devido aos valores extremos observados, a standardização baseada na média e no
+desvio padrão é sensível a essas observações, porque a média e o desvio padrão
+não são estatísticos robustos. A normalização min--max também é sensível, por
+depender diretamente do mínimo e do máximo. A escolha do escalonamento deve, por
+isso, ser avaliada por validação cruzada, incluindo uma comparação com uma
+alternativa robusta baseada na mediana e no intervalo interquartil.
 
 \section{Modelos}
 
