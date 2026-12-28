@@ -90,13 +90,12 @@ na pior repetição até \(0{,}010\).
 
 As comparações entre CV local e Kaggle são: \(0{,}4531\) contra \(0{,}46\)
 com todas as variáveis; \(0{,}4629\) contra \(0{,}44\) na regressão logística;
-e \(0{,}4522\) contra \(0{,}43\) no XGBoost. O gradient boosting com \(k=40\)
-obteve \(0{,}4519\) na CV local, mas não tem pontuação pública no Kaggle.
+e \(0{,}4522\) contra \(0{,}43\) no XGBoost.
 
-O diagnóstico aninhado desse modelo obteve \(0{,}4382\), \(0{,}0137\) abaixo
-da CV local -- cerca de \(1{,}4\) pontos percentuais ou 3\% em termos relativos.
-Isto indica otimismo parcial da seleção; sem a pontuação em falta, não pode ser
-confirmado diretamente no Kaggle.
+Repetindo a triagem e a ordenação dentro dos folds de treino, o gradient
+boosting com \(k=40\) obteve \(0{,}4382\), contra \(0{,}4519\) na CV local. A
+diferença de \(0{,}0137\) equivale a cerca de \(1{,}4\) pontos percentuais ou
+3\% em termos relativos e indica otimismo parcial da seleção.
 
 \section{Conjunto de dados}
 \subsection{Descrição e exploração}
@@ -171,15 +170,16 @@ o mínimo da diferença assinada (\(-0{,}01020\)) em vez da maior perda média e
 repetições (\(0{,}00083\)). A escolha de \(k\) fica, por isso, provisória até esta
 divergência de reprodutibilidade ser corrigida.
 
-O diagnóstico aninhado obteve F1 macro \(0{,}4382 \pm 0{,}0119\) (desvio padrão
-populacional entre os cinco folds). Face à média local de \(0{,}4519\) com
-\(k=40\), a diferença é de \(0{,}0137\), cerca de \(1{,}4\) pontos percentuais
-ou 3\% em termos relativos. Esta é a estimativa de otimismo da seleção.
+Repetindo a triagem e a ordenação dentro dos folds de treino, o modelo obteve
+F1 macro \(0{,}4382 \pm 0{,}0119\) (desvio padrão populacional entre os cinco
+folds). Face à média local de \(0{,}4519\) com \(k=40\), a diferença é de
+\(0{,}0137\), cerca de \(1{,}4\) pontos percentuais ou 3\% em termos relativos.
+Esta é a estimativa de otimismo da seleção.
 
-A interseção entre as listas aninhadas e a lista final foi de 20--27 das 40
-colunas. A diferença é da mesma ordem do desvio padrão entre folds e, como
-\(k\) e o algoritmo de ordenação ficaram fixos, a estimativa é parcial e pode
-subestimar o otimismo total. Não é um valor final não enviesado.
+A interseção entre as listas obtidas nesses folds e a lista final foi de 20--27
+das 40 colunas. A diferença é da mesma ordem do desvio padrão entre folds e,
+como \(k\) e o algoritmo de ordenação ficaram fixos, a estimativa é parcial e
+pode subestimar o otimismo total. Não é um valor final não enviesado.
 
 \clearpage
 \subsection{Resultados da competição}
@@ -192,15 +192,11 @@ subestimar o otimismo total. Não é um valor final não enviesado.
     Modelo & CV local & Kaggle público \\
     \midrule
     Todas as variáveis & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
-    Gradient boosting com 40 variáveis & \(0{,}4519 \pm 0{,}0104\) & -- \\
     Regressão logística com 40 variáveis & \(0{,}4629 \pm 0{,}0077\) & \(0{,}44\) \\
     XGBoost com 40 variáveis & \(0{,}4522 \pm 0{,}0080\) & \(0{,}43\) \\
     \bottomrule
   \end{tabular}
 \end{table}
-
-% TODO: Completar a pontuação pública do Kaggle para gradient boosting com k=40;
-% a submissão não consta da listagem do Kaggle.
 
 A coluna ``CV local'' reproduz os valores de \texttt{outputs/leaderboard.csv}
 (média \(\pm\) desvio padrão nos 15 folds). Nas três submissões com pontuação
@@ -213,8 +209,7 @@ no Kaggle.
 A CV usa os dados de treino e o Kaggle avalia o conjunto de teste, com
 pontuações públicas arredondadas a duas casas decimais. As diferenças não
 isolam o efeito da seleção, pois comparam modelos e conjuntos de avaliação
-diferentes. Sem a pontuação do gradient boosting com \(k=40\), não é possível
-confirmar diretamente o otimismo dessa seleção no Kaggle.
+diferentes.
 
 \subsection{Interpretabilidade dos modelos}
 

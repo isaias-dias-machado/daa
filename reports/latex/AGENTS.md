@@ -7,10 +7,15 @@
 - Descrever a validação cruzada na metodologia e os respetivos resultados na
   secção de resultados.
 - Na secção da competição, usar as pontuações públicas reais do Kaggle e
-  apresentá-las sempre lado a lado com os valores locais correspondentes de
+  apresentá-las lado a lado com os valores locais correspondentes de
   `outputs/leaderboard.csv` (F1 macro médio ± desvio padrão na validação
-  cruzada), para permitir a comparação entre CV e Kaggle. Se faltar um dos
-  resultados de uma experiência relevante, avisar o utilizador e deixar um
-  comentário LaTeX descritivo: `% TODO: ...`.
+  cruzada).
+- Se faltar um resultado:
+  - não mencionar a falta nem deixar TODOs ou marcadores no relatório;
+  - perguntar ao utilizador: «Gerar resultado», «Ignorar» ou «Anotar no
+    relatório»;
+  - aplicar a escolha: gerar o resultado, ignorar a falta ou anotá-la no
+    relatório, respetivamente. «Anotar no relatório» é uma exceção explícita à
+    regra de omissão; submissões externas exigem confirmação separada.
 - Evitar detalhes de implementação na análise. Na reprodutibilidade, incluir os
   passos e comandos exigidos pelo enunciado.
