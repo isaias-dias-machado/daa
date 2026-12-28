@@ -157,12 +157,6 @@ fold. O procedimento predefinido imputa a mediana, escala as colunas numéricas 
 aplica codificação one-hot às nominais, ignorando categorias não vistas. Quando o
 modelo aceita valores em falta, estes podem ser mantidos sem imputação.
 
-Devido aos valores extremos observados, a normalização min--max e a
-standardização baseada na média e no desvio padrão podem ser influenciadas por
-essas observações. A adequabilidade do escalonamento deve, por isso, ser avaliada
-por validação cruzada, podendo ser comparada com um escalonamento robusto baseado
-na mediana e no intervalo interquartil.
-
 Não criamos variáveis derivadas, como o IMC, nem promovemos colunas a ordinais.
 Campos incertos, como \texttt{PA1}, \texttt{IN24}, \texttt{IN21} e
 \texttt{IN62}, permanecem nominais.
@@ -200,6 +194,12 @@ variáveis, mas não apresenta unidades, codificações ou limites válidos para
 coluna. Na ausência do livro de códigos, os pontos além dos bigodes foram
 tratados apenas como extremos estatísticos, não como erros confirmados. Nenhum
 valor foi removido ou modificado exclusivamente com base nesta análise.
+
+Devido aos valores extremos observados, a normalização min--max e a
+standardização baseada na média e no desvio padrão podem ser influenciadas por
+essas observações. A adequabilidade do escalonamento deve, por isso, ser avaliada
+por validação cruzada, podendo ser comparada com um escalonamento robusto baseado
+na mediana e no intervalo interquartil.
 
 \section{Modelos}
 
