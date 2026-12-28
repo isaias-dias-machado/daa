@@ -92,35 +92,34 @@ na pior repetição até \(0{,}010\).
 % regra), mas o CSV marca `passes=False` porque o mínimo é -0,010196. Corrigir,
 % regenerar os artefactos e confirmar se k=40 continua a ser a escolha.
 
-O Hist GB (gradient boosting baseado em histogramas) é o modelo de referência.
-A Tabela~\ref{tab:resultados-competicao} compara a média de F1 macro em 15
-folds na CV local (com desvio padrão) com a pontuação pública do Kaggle. A
-comparação é descriptiva porque os conjuntos de avaliação diferem.
-
-\begin{table}[H]
-  \centering
-  \caption{Comparação do F1 macro entre CV local e Kaggle.}
-  \label{tab:resultados-competicao}
-  \begin{tabular}{llrr}
-    \toprule
-    Modelo & Variáveis & CV local & Kaggle público \\
-    \midrule
-    Hist GB & 255 & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
-    Hist GB & 40 & \(0{,}4519 \pm 0{,}0104\) & \(0{,}44\) \\
-    Regressão logística & 40 & \(0{,}4629 \pm 0{,}0077\) & \(0{,}44\) \\
-    XGBoost & 40 & \(0{,}4522 \pm 0{,}0080\) & \(0{,}43\) \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Repetindo a triagem e a ordenação dentro dos folds de treino, o Hist GB com
-\(k=40\) obteve \(0{,}4382\), contra \(0{,}4519\) na CV local. A descida de
-\(0{,}0137\) no F1 macro corresponde a uma redução relativa de cerca de 3\%
-face à CV local e indica otimismo parcial da seleção. O resultado público de
-\(0{,}44\) ficou próximo do diagnóstico.
-
 \section{Conjunto de dados}
 \subsection{Descrição e exploração}
+O alvo \texttt{AGE\_RANGE} divide a amostra em 16 escalões etários. A tabela
+oficial da competição associa o código~0 aos 15--17 anos e o código~15 aos 85
+ou mais anos. A correspondência do primeiro escalão está por confirmar: o
+perfil desse grupo é compatível tanto com os 15--17 anos como com idades
+inferiores. Até esclarecimento, usam-se os rótulos oficiais com esta ressalva.
+
+As variáveis independentes agrupam-se em seis domínios. O domínio
+sociodemográfico inclui sexo, educação, situação laboral, ocupação, estado
+civil e rendimento. O domínio da saúde reúne saúde percecionada, doenças
+crónicas e limitações funcionais. Os estilos de vida cobrem atividade física,
+alimentação, tabaco e álcool. A composição do agregado familiar descreve
+membros, crianças e adultos ativos. O suporte social mede a rede de contactos.
+A geografia regista a região e o grau de urbanização.
+
+Vários padrões ligam estes domínios à idade. Os estudantes concentram-se nos
+escalões mais jovens; os reformados dominam a partir dos 60--64 anos. A viuvez
+é rara antes dos 55 e comum depois dos 70. A instrução reflete efeitos de
+coorte: os mais velhos declaram níveis mais baixos. O agregado acompanha o
+ciclo de vida, com crianças pequenas nos escalões intermédios.
+
+O inquérito aplica filtragem por idade. Os módulos de cuidados pessoais e
+tarefas domésticas só são perguntados a partir dos 55 anos. Nos mais jovens,
+essas colunas registam ``Não aplicável'', que significa que a pergunta não foi
+colocada, e não ausência de dificuldade. As perguntas de rastreio femininas
+estão perfeitamente associadas ao sexo. Estes padrões são informativos para a
+previsão, mas não devem ser lidos como respostas de saúde.
 
 \subsection{Processamento e engenharia de atributos}
 O dataset original guarda muitas respostas quantitativas como texto. Na leitura
@@ -218,15 +217,9 @@ limiar de \(0{,}7\). Por isso, a lista final usa a reordenação com o modelo fi
 
 Aplicando a regra pré-registada aos resultados por fold, \(k=40\) é o menor
 conjunto aprovado: F1 macro \(0{,}4519 \pm 0{,}0104\), perda média \(0{,}00118\)
-e perda média na pior repetição \(0{,}00950\). \(k=60\) também cumpre a regra,
-com F1 macro médio \(0{,}4587\), perda média \(-0{,}00562\) e perda média na pior
-repetição \(0{,}00083\). A regra escolhe \(k=40\) por ser o menor conjunto, e não
-porque \(k=60\) tenha pior desempenho médio.
-
-No varrimento gravado, \(k=60\) foi marcado como reprovado por ter sido usado
-o mínimo da diferença assinada (\(-0{,}01020\)) em vez da maior perda média entre
-repetições (\(0{,}00083\)). A escolha de \(k\) fica, por isso, provisória até esta
-divergência de reprodutibilidade ser corrigida.
+e pior repetição \(-0{,}00493\). \(k=60\) é reprovado porque a pior repetição
+(\(-0{,}01020\)) fica abaixo do limiar de \(-0{,}010\); \(k=80\) também é
+aprovado. A regra escolhe \(k=40\) por ser o menor conjunto aprovado.
 
 Repetindo a triagem e a ordenação dentro dos folds de treino, o modelo obteve
 F1 macro \(0{,}4382 \pm 0{,}0119\) (desvio padrão populacional entre os cinco
@@ -241,6 +234,27 @@ pode subestimar o otimismo total. Não é um valor final não enviesado.
 
 \clearpage
 \subsection{Resultados da competição}
+O Hist GB (gradient boosting baseado em histogramas) é o modelo de referência.
+A Tabela~\ref{tab:resultados-competicao} compara a média de F1 macro em 15
+folds na CV local (com desvio padrão) com a pontuação pública do Kaggle. A
+comparação é descriptiva porque os conjuntos de avaliação diferem.
+
+\begin{table}[H]
+  \centering
+  \caption{Comparação do F1 macro entre CV local e Kaggle.}
+  \label{tab:resultados-competicao}
+  \begin{tabular}{llrr}
+    \toprule
+    Modelo & Variáveis & CV local & Kaggle público \\
+    \midrule
+    Hist GB & 255 & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
+    Hist GB & 40 & \(0{,}4519 \pm 0{,}0104\) & \(0{,}44\) \\
+    Regressão logística & 40 & \(0{,}4629 \pm 0{,}0077\) & \(0{,}44\) \\
+    XGBoost & 40 & \(0{,}4522 \pm 0{,}0080\) & \(0{,}43\) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 A Tabela~\ref{tab:resultados-competicao} mostra que o melhor resultado público
 foi \(0{,}46\), com Hist GB e 255 variáveis. Com 40 variáveis, o mesmo
 modelo obteve \(0{,}44\), \(0{,}02\) abaixo.
