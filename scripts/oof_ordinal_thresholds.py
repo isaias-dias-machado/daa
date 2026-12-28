@@ -32,16 +32,12 @@ import numpy as np
 import pandas as pd
 
 from daa.config import OUTPUTS_DIR
+from daa.ensemble.ordinal import predict_with_thresholds, tune_thresholds
 from daa.evaluation.metrics import macro_f1
 
 RUN = OUTPUTS_DIR / "runs" / "20261228T184725628913_mlp-softmax-selected"
 N_CLASSES = 16
 MULTIPLIER_GRID = np.array([0.5, 0.7, 0.85, 1.0, 1.15, 1.3, 1.5, 1.8, 2.2, 2.8, 3.5])
-
-
-def predict_with_thresholds(scores: np.ndarray, cuts: np.ndarray) -> np.ndarray:
-    """Band = number of cut points strictly below the score (0..15)."""
-    return (scores[:, None] > cuts[None, :]).sum(axis=1)
 
 
 def tune_multipliers(P: np.ndarray, y: np.ndarray, passes: int = 3) -> np.ndarray:
@@ -58,26 +54,6 @@ def tune_multipliers(P: np.ndarray, y: np.ndarray, passes: int = 3) -> np.ndarra
                     best_s, best_v = s, v
             multipliers[c] = best_v
     return multipliers
-
-
-def tune_thresholds(scores: np.ndarray, y: np.ndarray, passes: int = 4, grid_size: int = 25) -> np.ndarray:
-    """Coordinate ascent on the 15 ordered cut points of the expected value."""
-    cuts = np.arange(1, N_CLASSES) - 0.5  # midpoints == plain rounding
-    best = macro_f1(y, predict_with_thresholds(scores, cuts))
-    for _ in range(passes):
-        for j in range(N_CLASSES - 1):
-            lo = cuts[j - 1] if j > 0 else scores.min() - 1.0
-            hi = cuts[j + 1] if j < N_CLASSES - 2 else scores.max() + 1.0
-            best_v, best_s = cuts[j], best
-            for v in np.linspace(lo + 1e-6, hi - 1e-6, grid_size):
-                c_try = cuts.copy()
-                c_try[j] = v
-                s = macro_f1(y, predict_with_thresholds(scores, c_try))
-                if s > best_s:
-                    best_s, best_v = s, v
-            cuts[j] = best_v
-            best = best_s
-    return cuts
 
 
 def main() -> None:
