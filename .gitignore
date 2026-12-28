@@ -28,6 +28,15 @@ outputs/smoke/
 outputs/runs/
 *.joblib
 
+# LaTeX / latexmk intermediate files; the final PDF is not ignored.
+reports/latex/*.aux
+reports/latex/*.fdb_latexmk
+reports/latex/*.fls
+reports/latex/*.log
+reports/latex/*.out
+reports/latex/*.synctex.gz
+reports/latex/*.toc
+
 # The user-level gitignore (~/.gitignore) ignores every path starting with
 # "_", which silently hides package markers such as __init__.py. Re-include
 # them here, since .gitignore takes precedence over the global excludes file.
