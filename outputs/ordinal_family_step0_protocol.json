@@ -1,0 +1,43 @@
+{
+  "step": "0: existing level_maps OOF hybrids only; no base-model training",
+  "subsets": {
+    "champion": [
+      "lgbm_255_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal"
+    ],
+    "levelmaps_gbm_old_torch": [
+      "lgbm_levelmaps_fe_ordinal",
+      "catboost_levelmaps_fe_ordinal",
+      "torch_mlp_fe_ordinal"
+    ],
+    "champion_plus_levelmaps_gbm": [
+      "lgbm_255_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal",
+      "lgbm_levelmaps_fe_ordinal",
+      "catboost_levelmaps_fe_ordinal"
+    ]
+  },
+  "row_cv": {
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42,
+    "fit_fraction": 0.8,
+    "score_fraction": 0.2,
+    "split_unit": "rows"
+  },
+  "meta_model": {
+    "name": "ordinal_stacking_local_logit",
+    "window": false,
+    "logit": true,
+    "C": 0.1,
+    "clip": 1e-06,
+    "rule": "argmax"
+  },
+  "champion_mean": 0.5084420230373243,
+  "best_subset": "champion",
+  "best_mean": 0.5084420230373243,
+  "interpretation": "direct comparative diagnostic, not nested model selection; no automatic promotion",
+  "kaggle_submission": "not generated or sent"
+}

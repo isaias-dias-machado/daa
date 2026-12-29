@@ -1,0 +1,313 @@
+{
+  "evaluation": "ordinal family expansion over existing OOF contracts; no base-model training in this command",
+  "row_cv": {
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42,
+    "split_unit": "rows",
+    "fit_fraction": 0.8,
+    "score_fraction": 0.2,
+    "splits_independently_verified": true
+  },
+  "individual": {
+    "models": [
+      "lgbm_255_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal",
+      "xgb_255_fe_ordinal",
+      "svm_fe_ordinal",
+      "torch_embed_255_fe_ordinal"
+    ],
+    "rules": [
+      "argmax",
+      "+ordinal",
+      "+multipliers"
+    ],
+    "helper": "daa.ensemble.evaluate.honest_row_cv",
+    "frozen_folds": 15,
+    "frozen_std_ddof": 0,
+    "row_cv_std_ddof": 1
+  },
+  "ensembles": {
+    "subsets": {
+      "champion": [
+        "lgbm_255_fe_ordinal",
+        "catboost_255_fe_ordinal",
+        "torch_mlp_fe_ordinal"
+      ],
+      "levelmaps_gbm_old_torch": [
+        "lgbm_levelmaps_fe_ordinal",
+        "catboost_levelmaps_fe_ordinal",
+        "torch_mlp_fe_ordinal"
+      ],
+      "champion_plus_levelmaps_gbm": [
+        "lgbm_255_fe_ordinal",
+        "catboost_255_fe_ordinal",
+        "torch_mlp_fe_ordinal",
+        "lgbm_levelmaps_fe_ordinal",
+        "catboost_levelmaps_fe_ordinal"
+      ],
+      "champion_plus_xgb": [
+        "lgbm_255_fe_ordinal",
+        "catboost_255_fe_ordinal",
+        "torch_mlp_fe_ordinal",
+        "xgb_255_fe_ordinal"
+      ],
+      "champion_plus_svm": [
+        "lgbm_255_fe_ordinal",
+        "catboost_255_fe_ordinal",
+        "torch_mlp_fe_ordinal",
+        "svm_fe_ordinal"
+      ],
+      "champion_plus_torch_embed_replace": [
+        "lgbm_255_fe_ordinal",
+        "catboost_255_fe_ordinal",
+        "torch_embed_255_fe_ordinal"
+      ],
+      "champion_plus_torch_embed_add": [
+        "lgbm_255_fe_ordinal",
+        "catboost_255_fe_ordinal",
+        "torch_mlp_fe_ordinal",
+        "torch_embed_255_fe_ordinal"
+      ],
+      "complete_all_new_standard_trees": [
+        "lgbm_255_fe_ordinal",
+        "catboost_255_fe_ordinal",
+        "torch_mlp_fe_ordinal",
+        "xgb_255_fe_ordinal",
+        "svm_fe_ordinal",
+        "torch_embed_255_fe_ordinal"
+      ],
+      "complete_all_new_levelmaps_trees": [
+        "lgbm_levelmaps_fe_ordinal",
+        "catboost_levelmaps_fe_ordinal",
+        "torch_mlp_fe_ordinal",
+        "xgb_255_fe_ordinal",
+        "svm_fe_ordinal",
+        "torch_embed_255_fe_ordinal"
+      ]
+    },
+    "selection_status": {
+      "champion": "predeclared",
+      "levelmaps_gbm_old_torch": "predeclared",
+      "champion_plus_levelmaps_gbm": "predeclared",
+      "champion_plus_xgb": "predeclared",
+      "champion_plus_svm": "predeclared",
+      "champion_plus_torch_embed_replace": "predeclared",
+      "champion_plus_torch_embed_add": "predeclared",
+      "complete_all_new_standard_trees": "predeclared_all_new",
+      "complete_all_new_levelmaps_trees": "predeclared_all_new_levelmaps_swap"
+    },
+    "combiner_specs": [
+      {
+        "name": "ordinal_stacking_local_logit",
+        "family": "ordinal_stacking",
+        "variant": "local_logit",
+        "C": 0.1,
+        "window": false,
+        "logit": true,
+        "clip": 1e-06
+      },
+      {
+        "name": "soft_voting",
+        "family": "soft_voting",
+        "variant": "simplex",
+        "C": null,
+        "window": false,
+        "logit": false,
+        "clip": 1e-06
+      }
+    ],
+    "requested_rules": {
+      "ordinal_stacking_local_logit": [
+        "argmax",
+        "+multipliers"
+      ],
+      "soft_voting": [
+        "argmax"
+      ]
+    },
+    "postprocessing": {
+      "ordinal_thresholds": {
+        "passes": 3,
+        "grid_size": 15
+      },
+      "multipliers": {
+        "passes": 4,
+        "grid_size": 9,
+        "log_bound": 2.0,
+        "regularization": 0.01
+      },
+      "soft_voting_weights": {
+        "passes": 3,
+        "grid_size": 11
+      }
+    }
+  },
+  "champion": {
+    "expected": {
+      "mean": 0.5084420230373243,
+      "std": 0.004246858995470805,
+      "pooled": 0.5087163068326461
+    },
+    "reproduced": {
+      "mean": 0.5084420230373243,
+      "std": 0.0042468589954708395,
+      "pooled": 0.5087163068326461,
+      "train_fit_mean": 0.5089561228561912,
+      "generalization_gap": 0.0005140998188668533
+    }
+  },
+  "step0_reproduction": {
+    "champion": {
+      "mean": 0.5084420230373243,
+      "pooled": 0.5087163068326461,
+      "absolute_mean_difference": 0.0,
+      "absolute_pooled_difference": 0.0
+    },
+    "levelmaps_gbm_old_torch": {
+      "mean": 0.505005191681236,
+      "pooled": 0.5050513029879536,
+      "absolute_mean_difference": 1.1102230246251565e-16,
+      "absolute_pooled_difference": 0.0
+    },
+    "champion_plus_levelmaps_gbm": {
+      "mean": 0.5058612237668445,
+      "pooled": 0.5058558050066445,
+      "absolute_mean_difference": 1.1102230246251565e-16,
+      "absolute_pooled_difference": 0.0
+    }
+  },
+  "gainer_selection": {
+    "gainers": [],
+    "evidence": {
+      "xgb_255_fe_ordinal": [
+        {
+          "config_id": "champion_plus_xgb:ordinal_stacking_local_logit:argmax",
+          "mean": 0.5068790851038865,
+          "delta_vs_champion": -0.001562937933437869
+        }
+      ],
+      "svm_fe_ordinal": [
+        {
+          "config_id": "champion_plus_svm:ordinal_stacking_local_logit:argmax",
+          "mean": 0.5058555997574303,
+          "delta_vs_champion": -0.0025864232798940012
+        }
+      ],
+      "torch_embed_255_fe_ordinal": [
+        {
+          "config_id": "champion_plus_torch_embed_add:ordinal_stacking_local_logit:argmax",
+          "mean": 0.5060611711641921,
+          "delta_vs_champion": -0.002380851873132195
+        },
+        {
+          "config_id": "champion_plus_torch_embed_replace:ordinal_stacking_local_logit:argmax",
+          "mean": 0.5026971108519562,
+          "delta_vs_champion": -0.005744912185368101
+        }
+      ]
+    },
+    "caveat": "complete_gainers_* uses the same row-CV for selection and scoring; it is exploratory, not nested model selection"
+  },
+  "winners": [
+    {
+      "config_id": "complete_all_new_standard_trees:ordinal_stacking_local_logit:+multipliers",
+      "mean": 0.5109245600083142,
+      "std": 0.005724261977705214,
+      "pooled": 0.5116006001339732,
+      "train_fit_mean": 0.5149187757271717,
+      "generalization_gap": 0.003994215718857497,
+      "selection_status": "predeclared_all_new"
+    },
+    {
+      "config_id": "champion_plus_torch_embed_add:ordinal_stacking_local_logit:+multipliers",
+      "mean": 0.5085837151634992,
+      "std": 0.0045332259487581615,
+      "pooled": 0.5092894195660762,
+      "train_fit_mean": 0.5117715856306335,
+      "generalization_gap": 0.0031878704671343128,
+      "selection_status": "predeclared"
+    }
+  ],
+  "per_band": {
+    "trigger": "config_id other than champion with mean > champion mean or pooled > champion pooled",
+    "highlight_bands": [
+      1,
+      4,
+      13,
+      14
+    ],
+    "rows_written": 32
+  },
+  "caveats": [
+    "row-CV is honest for combiners and post-processors over fixed aggregated OOF matrices; base models are not retrained inside these row folds",
+    "new-family preprocessing is fitted on the 88% internal subtrain and uses fold-local vocabularies, so differences from older contracts are not a pure model-family ablation",
+    "svm_fe_ordinal keeps the required globally selected k=40 shortlist; its score inherits that feature-selection bias",
+    "all winner rows are direct comparative diagnostics, not automatic promotion or a Kaggle guarantee"
+  ],
+  "contract_provenance": {
+    "lgbm_255_fe_ordinal": {
+      "n_train": 10962,
+      "n_test": 3655,
+      "git_sha": "620240c",
+      "feature_set": "all+engineered",
+      "model_type": "15 binary LightGBM classifiers for P(y > k), k=0..14"
+    },
+    "catboost_255_fe_ordinal": {
+      "n_train": 10962,
+      "n_test": 3655,
+      "git_sha": "987f56f",
+      "feature_set": "all+engineered",
+      "model_type": "15 binary CatBoost classifiers for P(y > k), k=0..14"
+    },
+    "torch_mlp_fe_ordinal": {
+      "n_train": 10962,
+      "n_test": 3655,
+      "git_sha": "987f56f",
+      "feature_set": "selected+skip_logic+flags+engineered",
+      "model_type": "frozen MLPNet body with 15 cumulative logits for P(y > k)"
+    },
+    "lgbm_levelmaps_fe_ordinal": {
+      "n_train": 10962,
+      "n_test": 3655,
+      "git_sha": "0738d3c",
+      "feature_set": "all",
+      "model_type": "15 binary LightGBM classifiers for P(y > k), k=0..14"
+    },
+    "catboost_levelmaps_fe_ordinal": {
+      "n_train": 10962,
+      "n_test": 3655,
+      "git_sha": "0738d3c",
+      "feature_set": "all",
+      "model_type": "15 binary CatBoost classifiers for P(y > k), k=0..14"
+    },
+    "xgb_255_fe_ordinal": {
+      "n_train": 10962,
+      "n_test": 3655,
+      "git_sha": "8f802e9",
+      "feature_set": "all+engineered",
+      "input_encoding": "recode.py only; no level_maps and no fe2",
+      "feature_selection": "all 255 recode-only inputs plus 34 stateless engineered features; no label-derived shortlist",
+      "model_type": "15 binary cumulative classifiers for P(y > k), k=0..14"
+    },
+    "svm_fe_ordinal": {
+      "n_train": 10962,
+      "n_test": 3655,
+      "git_sha": "8f802e9",
+      "feature_set": "selected+skip_logic+flags+engineered",
+      "input_encoding": "recode.py only; no level_maps and no fe2",
+      "model_type": "15 binary cumulative classifiers for P(y > k), k=0..14"
+    },
+    "torch_embed_255_fe_ordinal": {
+      "n_train": 10962,
+      "n_test": 3655,
+      "git_sha": "8f802e9",
+      "feature_set": "all+engineered",
+      "input_encoding": "recode.py only; no level_maps and no fe2",
+      "feature_selection": "all 255 recode-only inputs plus 34 stateless engineered features; no label-derived shortlist",
+      "model_type": "single joint MLP with 15 cumulative logits for P(y > k), k=0..14"
+    }
+  },
+  "kaggle_submission": "not generated or sent"
+}

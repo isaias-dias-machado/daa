@@ -1,0 +1,4 @@
+rank,subset,models,mean,std,pooled,train_mean,gap,folds,delta_vs_champion
+1,champion,lgbm_255_fe_ordinal;catboost_255_fe_ordinal;torch_mlp_fe_ordinal,0.5084420230373243,0.004246858995470805,0.5087163068326461,0.5089561228561912,0.0005140998188668533,5,0.0
+2,champion_plus_levelmaps_gbm,lgbm_255_fe_ordinal;catboost_255_fe_ordinal;torch_mlp_fe_ordinal;lgbm_levelmaps_fe_ordinal;catboost_levelmaps_fe_ordinal,0.5058612237668444,0.008052487749706362,0.5058558050066445,0.5084102008678315,0.0025489771009871154,5,-0.0025807992704799387
+3,levelmaps_gbm_old_torch,lgbm_levelmaps_fe_ordinal;catboost_levelmaps_fe_ordinal;torch_mlp_fe_ordinal,0.5050051916812359,0.00872908708638391,0.5050513029879536,0.5062818945642952,0.0012767028830592553,5,-0.00343683135608841
