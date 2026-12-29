@@ -1,0 +1,91 @@
+{
+  "C_selection": "direct diagnostic table: each C is fitted on outer-train 80% and scored on outer-eval 20%; no inner C selection",
+  "c_grid": [
+    0.005,
+    0.01,
+    0.05,
+    0.1,
+    0.5,
+    1.0
+  ],
+  "kaggle_submission": "not generated or sent",
+  "ordinal_C": 0.1,
+  "ordinal_clip": 1e-06,
+  "ordinal_window_boundaries": "q[-1]=1 and q[15]=0, transformed with the same clipping rule",
+  "outer_cv": {
+    "fit_fraction": 0.8,
+    "n_splits": 5,
+    "score_fraction": 0.2,
+    "shuffle": true,
+    "split_by": "rows, never repeats",
+    "type": "StratifiedKFold"
+  },
+  "per_band_definitions": {
+    "adjacent_error_rate": "rows with |prediction-true|=1 / true-band support",
+    "adjacent_share_of_errors": "adjacent errors / all errors in the true band",
+    "exact_match_rate": "within true band: exact matches / support (equals recall)",
+    "most_confused_band": "off-diagonal predicted band with largest count for each true band",
+    "one_vs_rest_accuracy": "(TP+TN)/N for each band"
+  },
+  "post_processing": {
+    "multipliers": "16 positive multipliers fitted on outer-train rows only",
+    "ordinal": "15 ordered thresholds fitted on outer-train rows only"
+  },
+  "references": {
+    "current_record": {
+      "mean": 0.5062321671971866,
+      "std": 0.0039227090642489
+    },
+    "previous_round": {
+      "mean": 0.5071326091926428,
+      "std": 0.0078259448779763
+    }
+  },
+  "seed": 42,
+  "subsets": {
+    "A": [
+      "lgbm_255_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal",
+      "svm"
+    ],
+    "B": [
+      "lgbm_255_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal",
+      "svm_fe"
+    ],
+    "C": [
+      "lgbm_255_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal"
+    ],
+    "D": [
+      "torch_mlp",
+      "svm",
+      "lgbm_255",
+      "catboost_255",
+      "lgbm_255_fe_ordinal",
+      "torch_mlp_fe_ordinal",
+      "catboost_255_fe_ordinal"
+    ]
+  },
+  "winner": {
+    "combiner": "ordinal_stacking_local_logit",
+    "config_id": "C:ordinal_stacking_local_logit:argmax",
+    "delta_vs_current_record": 0.0022098558401377755,
+    "delta_vs_previous_round": 0.0013094138446815284,
+    "family": "ordinal_stacking",
+    "mean": 0.5084420230373243,
+    "models": [
+      "lgbm_255_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal"
+    ],
+    "rule": "argmax",
+    "std": 0.0042468589954708395,
+    "subset": "C",
+    "variant": "local_logit"
+  },
+  "winner_selection_caveat": "The winner is selected from the same direct comparative row-CV table; its score is not a nested model-selection estimate."
+}
