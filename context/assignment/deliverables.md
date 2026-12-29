@@ -73,7 +73,6 @@ not the source. Requirements and deadlines are owned by enunciado.md.
 
 ## Open questions
 
-- Is `AGE_RANGE` band 0 `15–17` or `0–14`?
 - What is expected at the 2026-11-30 / 2026-12-03 checkpoint?
 - Are the two tasks weighted separately?
 

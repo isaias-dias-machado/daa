@@ -18,6 +18,7 @@ from sklearn.ensemble import (
     RandomForestClassifier,
 )
 from sklearn.linear_model import LogisticRegression
+from sklearn.neural_network import MLPClassifier
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
@@ -45,6 +46,18 @@ MODELS: dict[str, ModelFactory] = {
     "hist_gb": partial(HistGradientBoostingClassifier, random_state=SEED),
     "xgboost": partial(XGBClassifier, random_state=SEED),
     "svm": SVC,
+    # Multi-class MLP: the output layer is a softmax over the classes
+    # (out_activation_ == "softmax" after fit), so predict_proba returns
+    # class probabilities. One fit is single-threaded; parallelise across
+    # CV folds with run_experiment(..., n_jobs=-1).
+    "mlp": partial(
+        MLPClassifier,
+        hidden_layer_sizes=(128, 64),
+        early_stopping=True,
+        n_iter_no_change=10,
+        max_iter=300,
+        random_state=SEED,
+    ),
 }
 
 MODEL_NAMES = tuple(MODELS)

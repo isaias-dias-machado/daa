@@ -36,7 +36,7 @@ the conflict is logged here.
 | Conflict | Status | Owner |
 |---|---|---|
 | Submission header is `RowId,AGE_RANGE`, CRLF, 3,655 rows, `RowId` 0…3654 | resolved | `competition/kaggle.md` |
-| `AGE_RANGE` band 0 is disputed (official `15–17` vs data-consistent `0–14`) | **open** | `../TODO.md` |
+| `AGE_RANGE` band 0 coding (official `15–17` vs data-consistent `0–14`) | resolved 2026-12-28 — official table confirmed on the live Kaggle page | `competition/kaggle.md` |
 | Test file is `dataset_test_X.csv`, not `dataset_test.csv` | resolved | `competition/data-dictionary.md` |
 | 475 = 237 + 236 + 2 (sum, not union) | resolved | `competition/data-dictionary.md` |
 | Deadlines are absolute, not “2 months to go” | resolved | `assignment/deliverables.md` |
@@ -52,7 +52,8 @@ the conflict is logged here.
   `pdftotext -layout -f N -l M "slides/<file>" -`.
 - `notes/` is study material, not requirements.
 - `data/` is local-only. If it is missing, stop and ask; do not synthesize data.
-- The age-band coding is open; see `../TODO.md`.
+- The age-band coding is confirmed (official table, re-checked 2026-12-28); see
+  `competition/kaggle.md`.
 
 ## Known stale
 

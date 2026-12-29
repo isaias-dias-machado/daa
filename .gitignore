@@ -41,3 +41,8 @@ reports/latex/*.toc
 # "_", which silently hides package markers such as __init__.py. Re-include
 # them here, since .gitignore takes precedence over the global excludes file.
 !__init__.py
+
+# OOF probability contracts: regenerable by the CV scripts (torch_mlp_cv.py,
+# svm_oof_cv.py) and consumed by scripts/run_ensemble.py. Same convention as
+# outputs/runs/: derived artifacts are not tracked.
+outputs/oof/

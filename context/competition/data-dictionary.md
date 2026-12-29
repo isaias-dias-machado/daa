@@ -70,25 +70,18 @@ Sum: 10,962. Majority-class baseline: 1,062 / 10,962 = **9.69%**. Minimum class:
 - `RowId` runs 0…3654.
 - Every `AGE_RANGE` value is `10`. This is a **placeholder**, not a prediction.
 
-## `AGE_RANGE` coding — status **open**
+## `AGE_RANGE` coding — status **resolved** (2026-12-28)
 
-No codebook is present in `data/`. Two hypotheses are compatible with a 16-class
-partition:
+The official Kaggle table is confirmed against the live competition page
+(re-checked 2026-12-28): `0 = 15–17, 1 = 18–19, 2 = 20–24, …, 15 = 85+`.
+The alternative `reports/01` hypothesis (`0 = 0–14, 1 = 15–19, …`) is ruled out
+as the official coding. Age labels can now be stated as fact, sourced to
+`kaggle.md`.
 
-1. **Official Kaggle table:** `0 = 15–17, 1 = 18–19, 2 = 20–24, …, 15 = 85+`.
-2. **`reports/01` hypothesis:** `0 = 0–14, 1 = 15–19, 2 = 20–24, …, 15 = 85+`.
-
-Band 0 evidence (207 rows): 204 are "Aluno, estudante…"; education is 163 "Básico 3º
-ciclo", 39 "Básico 1º e 2º ciclo", 2 "Nenhum nível completado", 2 "Secundário",
-1 "Pós secundário". That profile fits children aged 0–14, but it also fits
-15–17-year-olds.
-
-Band 1 counter-evidence: 172 rows, while band 2 (20–24) has 399. A five-year 15–19
-band would normally be larger than 172 relative to band 2; this argues for band 1 =
-18–19, i.e. the official table.
-
-`0 = 0–14, 1 = 18–19` is not a valid partition because it skips 15–17. Do not state
-any age label as fact until the professor answers. See `../../TODO.md`.
+No codebook is present in `data/`; variable-level semantics remain partial (see
+the feature-group descriptions in `kaggle.md`). The earlier band-0 observations
+(207 rows, 204 of them students) remain true and are consistent with
+15–17-year-olds; they no longer block interpretation.
 
 ## String columns that are quantities (measured 2026-11-03)
 
