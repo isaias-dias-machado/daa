@@ -53,9 +53,18 @@ Analysis and Validation vs. Competition.
 - Regenerate `reports/01` outputs on current `data/` (237 columns, no `WGT`) before
   quoting them as current results; until then, label them “stored outputs from
   `data_v1/`”.
-- The recode landed (`src/daa/features/recode.py`, `notebooks/03_recoding.ipynb`):
-  the frame now has 265 columns (29 parsed + 29 flags). Any feature count written
-  before 2026-11-03 (e.g. “236/234 features”) is stale; re-measure before quoting.
+- The recode landed (`src/daa/features/recode.py`, `notebooks/03_recoding.ipynb`)
+  and the level maps followed (2026-12-29, `src/daa/features/level_maps.py`):
+  the frame now has 432 columns and 418 model inputs. Any feature count written
+  before 2026-12-29 (e.g. “265 columns”, “255 input columns”) is stale;
+  re-measure before quoting.
+- Every leaderboard run, `outputs/selected_features.json` and the submission
+  CSVs predate the level maps; re-run the selection and submissions before
+  comparing scores to earlier results.
+- `tests/test_models.py::test_every_model_fits_a_pipeline` fails since SVM
+  joined the registry on master: `SVC()` has no `predict_proba` unless
+  `probability=True`. Pre-existing and unrelated to the level maps; needs a
+  decision (registry parameter vs test expectation).
 
 ## Resolved
 

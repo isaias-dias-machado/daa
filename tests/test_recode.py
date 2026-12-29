@@ -17,6 +17,7 @@ from daa.data import (
     infer_column_spec,
     load_train,
 )
+from daa.features.level_maps import CODE_MAPS
 from daa.features.recode import (
     BUCKET_COLUMNS,
     FLAG_SUFFIX,
@@ -167,8 +168,11 @@ def test_real_train_frame_is_recoded():
         assert features[column].dtype == "float64"
         assert flag_column(column) in features.columns
 
-    # 29 parsed columns, so 29 flag columns.
-    assert sum(name.endswith(FLAG_SUFFIX) for name in features.columns) == 29
+    # One flag column per recode-parsed column, plus one per level-mapped
+    # column present in the frame (load_train applies both layers).
+    mapped = [column for column in CODE_MAPS if column in features.columns]
+    expected_flags = len(PARSED_COLUMNS) + len(mapped)
+    assert sum(name.endswith(FLAG_SUFFIX) for name in features.columns) == expected_flags
     # PE7 max is 30h00 = 1,800 minutes. Values above 23:59 are kept.
     assert features["PE7"].max() == 1800.0
     assert (features["PE7"] > 24 * 60).sum() == 13

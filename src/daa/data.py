@@ -167,16 +167,19 @@ def load_train(path: str | Path | None = None) -> tuple[pd.DataFrame, pd.Series]
 
     ``X`` keeps the ID columns so out-of-fold predictions can be joined back to
     a person for anomaly analysis. The preprocessor drops them; they never
-    reach a model. ``X`` is recoded; see ``features/recode.py``.
+    reach a model. ``X`` is recoded and level-mapped; see
+    ``features/recode.py`` and ``features/level_maps.py``.
 
     Failure modes:
-        ``ValueError`` when the target is missing or the recoding guard fires.
+        ``ValueError`` when the target is missing, the recoding guard fires,
+        or a level-mapped column contains a level missing from its map.
     """
     # Imported here, not at the top: ``daa.features`` imports ``daa.data``
     # (for ``ColumnSpec``), so a top-level import would be circular.
+    from .features.level_maps import apply_level_maps
     from .features.recode import recode_frame
 
-    frame = recode_frame(pd.read_csv(path or TRAIN_PATH, low_memory=False))
+    frame = apply_level_maps(recode_frame(pd.read_csv(path or TRAIN_PATH, low_memory=False)))
     if TARGET not in frame.columns:
         raise ValueError(f"{TARGET!r} is missing from the training data")
     target = frame[TARGET].astype(int).rename(TARGET)
@@ -188,11 +191,12 @@ def load_test(path: str | Path | None = None) -> tuple[pd.DataFrame, pd.Series]:
     """Load the test CSV and return features plus the submission row ids.
 
     The Kaggle file has no ``RowId`` column; the row order is the id. The
-    features are recoded exactly like the training features.
+    features are recoded and level-mapped exactly like the training features.
     """
+    from .features.level_maps import apply_level_maps
     from .features.recode import recode_frame
 
-    frame = recode_frame(pd.read_csv(path or TEST_PATH, low_memory=False))
+    frame = apply_level_maps(recode_frame(pd.read_csv(path or TEST_PATH, low_memory=False)))
     row_ids = pd.Series(np.arange(len(frame), dtype=int), name="RowId")
     return frame, row_ids
 

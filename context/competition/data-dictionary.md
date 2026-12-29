@@ -187,7 +187,7 @@ Total variation distance is small in every column: maximum 0.0354 (`IN47`),
 then `PA8_NAC` 0.027, `REGION` 0.026, `AL1` 0.026, `IN50` 0.026, `DH4` 0.026.
 No evidence of a major distribution shift.
 
-## Recoded frame (measured 2026-11-03)
+## Recoded frame — recode layer only (measured 2026-11-03)
 
 `load_train()` / `load_test()` now apply `daa.features.recode.recode_frame`:
 
@@ -197,4 +197,24 @@ No evidence of a major distribution shift.
   `explicit_spec` adds `REFYEAR`, `REFMONTH`, `IN13`, `AC1A` to `drop`: numeric
   31, nominal 224, drop 10, so 255 input columns.
 - `HHID` is unique in train, so household grouping effects cannot be modelled.
+
+## Recoded + level-mapped frame (measured 2026-12-29)
+
+`load_train()` / `load_test()` now also apply
+`daa.features.level_maps.apply_level_maps` (the reviewed `replace_map_fact`
+encoding; the module docstring lists every change and exclusion):
+
+- 167 columns encoded with explicit level→code maps, all `float64`, plus 167
+  `*_FLAG` columns. Sentinels (`'Sem resposta'`, `'Não aplicável'`, the long HA
+  variant, `'NR'`) become NaN and keep their text in the flag column.
+- Feature frames: 432 columns for both train and test (265 recode-only + 167
+  new flags). Flag columns: 196 in total (29 recode + 167 level maps);
+  constant flags (e.g. `SEX_FLAG`) are auto-dropped by spec inference.
+- `infer_column_spec`: numeric 200, nominal 222, drop 10.
+  `explicit_spec`: numeric 198, nominal 220, drop 14, so 418 model input
+  columns (recode-only was 255).
+- The frequency-encoding snippet from the original dictionary was dropped: it
+  leaked under CV and its five columns have only 8–15 levels each.
+- Every leaderboard run, `outputs/selected_features.json` and the submission
+  CSVs predate the level maps; re-run before comparing scores.
 
