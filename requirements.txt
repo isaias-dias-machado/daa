@@ -6,6 +6,8 @@ joblib==1.6.0
 matplotlib==3.10.1
 threadpoolctl==3.7.0
 xgboost==3.4.1
+lightgbm==4.7.0
+catboost==1.2.10
 
 # PyTorch (CPU) — deliberately NOT pinned above: the `+cpu` wheel exists only
 # on the PyTorch index, so a plain `pip install -r requirements.txt` would
