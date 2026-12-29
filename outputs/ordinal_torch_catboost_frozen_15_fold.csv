@@ -1,0 +1,5 @@
+model,n_folds,argmax_mean,argmax_std_ddof0,source_csv
+torch_mlp,15,0.4590520337164126,0.009769987130289854,outputs/torch_mlp_cv_none.csv
+torch_mlp_fe_ordinal,15,0.4696405603491846,0.011705763587760576,outputs/torch_mlp_fe_ordinal_cv.csv
+catboost_255,15,0.4626826786025224,0.009349048782254352,outputs/catboost_255_cv.csv
+catboost_255_fe_ordinal,15,0.4802028413936062,0.010237195326329007,outputs/catboost_255_fe_ordinal_cv.csv
