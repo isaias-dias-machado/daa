@@ -42,6 +42,7 @@ the conflict is logged here.
 | Deadlines are absolute, not “2 months to go” | resolved | `assignment/deliverables.md` |
 | There are 2 tasks, a 20-page report, a checkpoint, presentations, peer assessment | resolved | `assignment/enunciado.md` |
 | `reports/01` outputs are from `data_v1/`, not regenerated | nuance | `../archive/01_feature_selection_review.md` |
+| Frame/spec counts changed with the level maps (2026-12-29: 265 → 432 columns, 255 → 418 inputs) | resolved | `competition/data-dictionary.md` |
 
 ## Rules
 
