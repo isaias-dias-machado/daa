@@ -14,6 +14,9 @@ import pytest
 
 from daa.features.engineered import (
     DIFFICULTY_COLUMNS,
+    HA1_COLUMNS,
+    HA1_LONG_NA_COUNT,
+    HA1_LONG_NA_VARIANT,
     SKIP_PREFIXES,
     add_engineered_features,
 )
@@ -109,7 +112,9 @@ def assert_values(series: pd.Series, expected: list) -> None:
 def test_output_shape_and_original_columns_preserved(synthetic_frame):
     result = add_engineered_features(synthetic_frame)
 
-    expected_new = SKIP_COLUMNS + HOUSEHOLD_COLUMNS + ["BMI"] + ORDINAL_COLUMNS
+    expected_new = (
+        SKIP_COLUMNS + [HA1_LONG_NA_COUNT] + HOUSEHOLD_COLUMNS + ["BMI"] + ORDINAL_COLUMNS
+    )
     assert result.shape == (4, len(synthetic_frame.columns) + len(expected_new))
     # Original columns keep their names, order, and values; new ones append.
     assert result.columns.tolist() == synthetic_frame.columns.tolist() + expected_new
@@ -191,6 +196,33 @@ def test_skip_profile_counts(synthetic_frame):
         assert result[column].dtype == "int64"
 
 
+def test_ha1_long_na_count_only_counts_the_exact_long_variant():
+    frame = pd.DataFrame(
+        {
+            "HA1A": [HA1_LONG_NA_VARIANT, "Não aplicável", None, HA1_LONG_NA_VARIANT],
+            "HA1B": [HA1_LONG_NA_VARIANT, HA1_LONG_NA_VARIANT, "Não aplicável", "Não"],
+            "HA1C": [HA1_LONG_NA_VARIANT, "Sim", "Não aplicável", "Não"],
+            "HA1D": [HA1_LONG_NA_VARIANT, None, "Não aplicável", "Não"],
+            "HA1E": [HA1_LONG_NA_VARIANT, HA1_LONG_NA_VARIANT, "Não aplicável", "Não"],
+            "HA1F": [HA1_LONG_NA_VARIANT, "Não aplicável", "Não aplicável", "Não"],
+            "HA1G": [HA1_LONG_NA_VARIANT, HA1_LONG_NA_VARIANT, "Não aplicável", "Não"],
+        }
+    )
+
+    result = add_engineered_features(frame)
+
+    assert result[HA1_LONG_NA_COUNT].tolist() == [7, 3, 0, 1]
+    assert result[HA1_LONG_NA_COUNT].dtype == "int64"
+    assert set(HA1_COLUMNS) == set(frame.columns)
+
+
+def test_ha1_long_na_count_ignores_absent_source_columns(synthetic_frame):
+    result = add_engineered_features(synthetic_frame)
+
+    # The fixture has only HA1G; its long variant is in row 1.
+    assert result[HA1_LONG_NA_COUNT].tolist() == [0, 1, 0, 0]
+
+
 def test_ordinal_encodings(synthetic_frame):
     result = add_engineered_features(synthetic_frame)
 
@@ -210,7 +242,7 @@ def test_ordinal_encodings(synthetic_frame):
 def test_ordinal_false_adds_no_ordinal_columns(synthetic_frame):
     result = add_engineered_features(synthetic_frame, ordinal=False)
 
-    expected_new = SKIP_COLUMNS + HOUSEHOLD_COLUMNS + ["BMI"]
+    expected_new = SKIP_COLUMNS + [HA1_LONG_NA_COUNT] + HOUSEHOLD_COLUMNS + ["BMI"]
     assert result.columns.tolist() == synthetic_frame.columns.tolist() + expected_new
     assert not any(column.endswith("_ORD") for column in result.columns)
 

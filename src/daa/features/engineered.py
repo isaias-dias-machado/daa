@@ -50,7 +50,14 @@ the order below):
    boundary ever matters. A group with no member columns emits zeros, so the
    skip-profile schema is stable across frames.
 
-2. Household composition: ``HH_ADULTS`` = ``HHNBPERS_COD`` -
+2. Long HA1 routing answer: ``HA1_LONG_NA_COUNT`` counts, per row, the exact
+   long variant ``'Não aplicável (nunca tentou ou não precisa de o fazer)'``
+   in the available ``HA1A``--``HA1G`` columns. It is deliberately narrower
+   than ``SKIP_HA_NA``: the short ``'Não aplicável'`` sentinel and other
+   answers do not contribute. Missing HA1 columns contribute zero; the feature
+   is emitted when at least one of the seven source columns is present.
+
+3. Household composition: ``HH_ADULTS`` = ``HHNBPERS_COD`` -
    ``HHNBPERS_0_13_COD``; ``HH_INACT_SHARE`` = ``HH_INACT`` /
    ``HHNBPERS_COD``; ``HH_ACT_SHARE`` = ``HH_ACT`` / ``HHNBPERS_COD``;
    ``HH_CHILD_ADULT_RATIO`` = ``HHNBPERS_0_13_COD`` / ``HH_ADULTS``. All four
@@ -61,12 +68,12 @@ the order below):
    denominators are never zero (``HHNBPERS_COD`` >= 1, adults >= 1); the guard
    exists for test and synthetic frames.
 
-3. Anthropometrics: ``BMI`` = ``BM2`` / (``BM1`` / 100) ** 2. NaN in either
+4. Anthropometrics: ``BMI`` = ``BM2`` / (``BM1`` / 100) ** 2. NaN in either
    input gives NaN; a zero height gives NaN (guard, not inf). Units remain the
    recode module's open question (cm and kg assumed from the value ranges);
    the ratio is only meaningful if BM1 is cm and BM2 is kg.
 
-4. Ordinal encodings (only when ``ordinal=True``): new ``<COL>_ORD`` float
+5. Ordinal encodings (only when ``ordinal=True``): new ``<COL>_ORD`` float
    columns; originals kept intact. The orderings are domain claims, open to
    codebook confirmation, not dtype facts:
 
@@ -115,6 +122,12 @@ SENTINEL_NO_ANSWER = "Sem resposta"
 FLAG_MISSING = "missing"
 FLAG_SUFFIX = "_FLAG"
 ORDINAL_SUFFIX = "_ORD"
+
+# The long HA1A-HA1G routing answer is distinct from the short sentinel:
+# it records that the person never tried or does not need to do the activity.
+HA1_LONG_NA_VARIANT = "Não aplicável (nunca tentou ou não precisa de o fazer)"
+HA1_COLUMNS = tuple(f"HA1{letter}" for letter in "ABCDEFG")
+HA1_LONG_NA_COUNT = "HA1_LONG_NA_COUNT"
 
 # Survey-block prefixes for the skip profiles.
 SKIP_PREFIXES = ("IN", "PC", "HA", "PA", "PL", "PE")
@@ -240,9 +253,11 @@ def add_engineered_features(df: pd.DataFrame, *, ordinal: bool = True) -> pd.Dat
     Invariants:
         ``df`` is never mutated. Original columns keep their names, order,
         and values; engineered columns are appended in the fixed order skip
-        profiles -> household -> BMI -> ordinal. Known input columns absent
-        from ``df`` are skipped, so a small test frame works; skip-profile
-        groups with no member columns emit zeros, keeping that schema stable.
+        profiles -> HA1 long-NA count -> household -> BMI -> ordinal. Known
+        input columns absent from ``df`` are skipped, so a small test frame
+        works; skip-profile groups with no member columns emit zeros, keeping
+        that schema stable. The HA1 count is emitted when any HA1A-HA1G source
+        is present and treats absent sources as zero.
 
     Failure modes:
         Only from invalid input dtypes (e.g. a string ``BM1``), via the float
@@ -263,7 +278,16 @@ def add_engineered_features(df: pd.DataFrame, *, ordinal: bool = True) -> pd.Dat
     engineered["SKIP_ALL_SR"] = no_answer
     engineered["SKIP_ALL_NAN"] = genuine_nan
 
-    # 2. Household composition. Each feature is emitted only when its own
+    # 2. Exact long-variant count in HA1A-HA1G. This is intentionally not a
+    # startswith count: the short sentinel is already represented by SKIP_HA_NA.
+    if any(column in df.columns for column in HA1_COLUMNS):
+        long_na_count = pd.Series(0, index=df.index, dtype="int64")
+        for column in HA1_COLUMNS:
+            if column in df.columns:
+                long_na_count += (df[column] == HA1_LONG_NA_VARIANT).astype("int64")
+        engineered[HA1_LONG_NA_COUNT] = long_na_count
+
+    # 3. Household composition. Each feature is emitted only when its own
     # inputs exist; adults is computed first because the child ratio needs it.
     adults: pd.Series | None = None
     if HOUSEHOLD_TOTAL in df.columns and HOUSEHOLD_CHILDREN in df.columns:
@@ -278,14 +302,14 @@ def add_engineered_features(df: pd.DataFrame, *, ordinal: bool = True) -> pd.Dat
     if adults is not None:
         engineered["HH_CHILD_ADULT_RATIO"] = _safe_divide(df[HOUSEHOLD_CHILDREN], adults)
 
-    # 3. BMI. A zero height is masked to NaN before squaring, so it cannot
+    # 4. BMI. A zero height is masked to NaN before squaring, so it cannot
     # produce inf; NaN inputs propagate on their own.
     if HEIGHT_COLUMN in df.columns and WEIGHT_COLUMN in df.columns:
         height_m = df[HEIGHT_COLUMN].astype("float64") / 100.0
         height_m = height_m.where(height_m != 0)
         engineered["BMI"] = df[WEIGHT_COLUMN].astype("float64") / height_m**2
 
-    # 4. Explicit ordinal encodings. Unmapped levels (sentinels, NaN) become
+    # 5. Explicit ordinal encodings. Unmapped levels (sentinels, NaN) become
     # NaN via Series.map, so a skip never turns into a false low rank.
     if ordinal:
         for column, mapping in ORDINAL_MAPPINGS.items():
