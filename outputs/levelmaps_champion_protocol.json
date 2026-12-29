@@ -1,0 +1,39 @@
+{
+  "champion": "Subset C + ordinal_stacking_local_logit + argmax",
+  "old_models": [
+    "lgbm_255_fe_ordinal",
+    "catboost_255_fe_ordinal",
+    "torch_mlp_fe_ordinal"
+  ],
+  "level_maps_models": [
+    "lgbm_levelmaps_fe_ordinal",
+    "catboost_levelmaps_fe_ordinal",
+    "torch_levelmaps_fe_ordinal"
+  ],
+  "encoding_order": "raw CSV -> recode_frame -> add_engineered_features -> apply_level_maps",
+  "row_cv": {
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42,
+    "fit_fraction": 0.8,
+    "score_fraction": 0.2,
+    "split_unit": "rows of repeat-averaged OOF matrices, never repeats"
+  },
+  "meta_model": {
+    "window": false,
+    "logit": true,
+    "C": 0.1,
+    "clip": 1e-06,
+    "max_iter": 1000
+  },
+  "old_champion_mean": 0.5084420230373243,
+  "old_champion_std": 0.004246858995470805,
+  "old_champion_pooled": 0.5087163068326461,
+  "level_maps_champion_mean": 0.5014999381043774,
+  "level_maps_champion_std": 0.0072916060176432965,
+  "level_maps_champion_pooled": 0.5014584451776523,
+  "delta_mean": -0.006942084932946901,
+  "interpretation": "direct comparative diagnostic, not a nested model-selection estimate; local gains are not guaranteed Kaggle gains",
+  "attribution": "pipeline-level comparison; Torch input roles and flags also change after level mapping, so its delta is not a pure encoding effect",
+  "kaggle_submission": "not generated or sent"
+}

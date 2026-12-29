@@ -1,0 +1,9 @@
+config_id,subset,kind,model_key,models,combiner,rule,mean,std,pooled,folds,delta_vs_old
+level_maps:ordinal_stacking_local_logit:argmax,level_maps,champion_ensemble,champion,lgbm_levelmaps_fe_ordinal;catboost_levelmaps_fe_ordinal;torch_levelmaps_fe_ordinal,ordinal_stacking_local_logit,argmax,0.5014999381043774,0.0072916060176432965,0.5014584451776523,5,-0.006942084932946901
+old:ordinal_stacking_local_logit:argmax,old,champion_ensemble,champion,lgbm_255_fe_ordinal;catboost_255_fe_ordinal;torch_mlp_fe_ordinal,ordinal_stacking_local_logit,argmax,0.5084420230373243,0.004246858995470805,0.5087163068326461,5,0.0
+level_maps:catboost_levelmaps_fe_ordinal:argmax,level_maps,individual,catboost,catboost_levelmaps_fe_ordinal,none,argmax,0.4876864430869622,0.012481263060760776,0.4881814979028416,5,0.0013521930203013732
+old:catboost_255_fe_ordinal:argmax,old,individual,catboost,catboost_255_fe_ordinal,none,argmax,0.4863342500666608,0.012252843090275713,0.4864706714388549,5,0.0
+level_maps:lgbm_levelmaps_fe_ordinal:argmax,level_maps,individual,lightgbm,lgbm_levelmaps_fe_ordinal,none,argmax,0.49163727327498197,0.010877717071238368,0.4919960927972628,5,0.00024153888063682682
+old:lgbm_255_fe_ordinal:argmax,old,individual,lightgbm,lgbm_255_fe_ordinal,none,argmax,0.49139573439434514,0.004623035296573703,0.49165507579794604,5,0.0
+level_maps:torch_levelmaps_fe_ordinal:argmax,level_maps,individual,torch,torch_levelmaps_fe_ordinal,none,argmax,0.4650627965762357,0.006077035001977013,0.4660279184887311,5,-0.016865396174133462
+old:torch_mlp_fe_ordinal:argmax,old,individual,torch,torch_mlp_fe_ordinal,none,argmax,0.4819281927503692,0.013851133718831645,0.4825898083657497,5,0.0
