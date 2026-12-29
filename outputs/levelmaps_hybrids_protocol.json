@@ -1,0 +1,56 @@
+{
+  "evaluation": "old/new base-model hybrids + ordinal_stacking_local_logit + argmax",
+  "base_model_training": "none; existing OOF probability contracts only",
+  "subsets": {
+    "old": [
+      "lgbm_255_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal"
+    ],
+    "hybrid_catboost": [
+      "lgbm_255_fe_ordinal",
+      "catboost_levelmaps_fe_ordinal",
+      "torch_mlp_fe_ordinal"
+    ],
+    "hybrid_lightgbm": [
+      "lgbm_levelmaps_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal"
+    ],
+    "hybrid_lightgbm_catboost": [
+      "lgbm_levelmaps_fe_ordinal",
+      "catboost_levelmaps_fe_ordinal",
+      "torch_mlp_fe_ordinal"
+    ],
+    "level_maps": [
+      "lgbm_levelmaps_fe_ordinal",
+      "catboost_levelmaps_fe_ordinal",
+      "torch_levelmaps_fe_ordinal"
+    ]
+  },
+  "row_cv": {
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42,
+    "fit_fraction": 0.8,
+    "score_fraction": 0.2,
+    "split_unit": "rows of repeat-averaged OOF matrices, never repeats"
+  },
+  "meta_model": {
+    "window": false,
+    "logit": true,
+    "C": 0.1,
+    "clip": 1e-06,
+    "max_iter": 1000
+  },
+  "reference_means": {
+    "old": 0.5084420230373243,
+    "level_maps": 0.5014999381043774
+  },
+  "best_subset_by_row_cv_mean": "old",
+  "best_mean": 0.5084420230373243,
+  "best_delta_vs_old": 0.0,
+  "interpretation": "direct comparative diagnostic, not a nested model-selection estimate; local gains are not guaranteed Kaggle gains",
+  "selection_caveat": "multiple subsets were compared on the same row-CV; selecting the maximum is not a nested estimate and does not automatically promote a champion",
+  "kaggle_submission": "not generated or sent"
+}

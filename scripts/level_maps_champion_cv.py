@@ -35,6 +35,11 @@ champion with::
 
     ... scripts/level_maps_champion_cv.py --evaluate
 
+Evaluate old/new base-model hybrids from the existing OOF contracts, without
+training base models, with::
+
+    ... scripts/level_maps_champion_cv.py --evaluate-hybrids
+
 Evaluation is honest row-CV over the repeat-averaged OOF matrices: the meta
 model is fit on 80% of rows and scored on the untouched 20%.  No Kaggle
 submission is generated or sent by this script.
@@ -106,6 +111,12 @@ EVALUATION_FILENAMES = (
     f"{EVALUATION_PREFIX}_per_fold.csv",
     f"{EVALUATION_PREFIX}_per_band.csv",
     f"{EVALUATION_PREFIX}_protocol.json",
+)
+HYBRID_EVALUATION_FILENAMES = (
+    "levelmaps_hybrids_comparison.csv",
+    "levelmaps_hybrids_per_fold.csv",
+    "levelmaps_hybrids_per_band.csv",
+    "levelmaps_hybrids_protocol.json",
 )
 ENCODING_ORDER = "raw CSV -> recode_frame -> add_engineered_features -> apply_level_maps"
 
@@ -680,20 +691,194 @@ def evaluate_champion() -> None:
     print(f"wrote {output_paths[3]}")
 
 
+def evaluate_hybrids() -> None:
+    """Evaluate old/new base-model mixtures using only existing OOF contracts."""
+    output_paths = [OUTPUTS_DIR / filename for filename in HYBRID_EVALUATION_FILENAMES]
+    for path in output_paths:
+        if path.exists():
+            raise FileExistsError(f"refusing to overwrite existing output: {path}")
+
+    old_lightgbm = OLD_MODEL_NAMES["lightgbm"]
+    old_catboost = OLD_MODEL_NAMES["catboost"]
+    old_torch = OLD_MODEL_NAMES["torch"]
+    new_lightgbm = MODEL_NAMES["lightgbm"]
+    new_catboost = MODEL_NAMES["catboost"]
+    new_torch = MODEL_NAMES["torch"]
+    subsets = {
+        "old": [old_lightgbm, old_catboost, old_torch],
+        "hybrid_catboost": [old_lightgbm, new_catboost, old_torch],
+        "hybrid_lightgbm": [new_lightgbm, old_catboost, old_torch],
+        "hybrid_lightgbm_catboost": [new_lightgbm, new_catboost, old_torch],
+        "level_maps": [new_lightgbm, new_catboost, new_torch],
+    }
+
+    labels = pd.read_csv(TRAIN_PATH, usecols=[TARGET])[TARGET].astype(int).to_numpy()
+    required_names = list(dict.fromkeys(name for names in subsets.values() for name in names))
+    model_probs: dict[str, np.ndarray] = {}
+    for name in required_names:
+        oof, _test, _meta = load_contract(name)
+        if oof.shape != (len(labels), 16):
+            raise ValueError(f"{name}: expected OOF shape {(len(labels), 16)}, got {oof.shape}")
+        model_probs[name] = oof
+
+    splitter = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+    splits = list(splitter.split(np.zeros(len(labels)), labels))
+    comparison_rows: list[dict] = []
+    fold_rows: list[dict] = []
+    band_frames: list[pd.DataFrame] = []
+
+    for subset, names in subsets.items():
+        matrices = [model_probs[name] for name in names]
+        ensemble_predictions = np.full(len(labels), -1, dtype=np.int64)
+        ensemble_fold_scores: list[float] = []
+        for fold_no, (train_idx, eval_idx) in enumerate(splits):
+            train_list = [matrix[train_idx] for matrix in matrices]
+            eval_list = [matrix[eval_idx] for matrix in matrices]
+            meta_model = OrdinalStackingMetaModel(
+                window=False,
+                logit=True,
+                C=DEFAULT_ORDINAL_C,
+                max_iter=1000,
+                seed=SEED,
+                clip=DEFAULT_CLIP,
+            ).fit(train_list, labels[train_idx])
+            train_probs = meta_model.predict_proba(train_list)
+            eval_probs = meta_model.predict_proba(eval_list)
+            train_pred = train_probs.argmax(axis=1)
+            eval_pred = eval_probs.argmax(axis=1)
+            ensemble_predictions[eval_idx] = eval_pred
+            train_score = macro_f1(labels[train_idx], train_pred)
+            eval_score = macro_f1(labels[eval_idx], eval_pred)
+            ensemble_fold_scores.append(eval_score)
+            fold_rows.append(
+                {
+                    "config_id": f"{subset}:{CHAMPION_COMBINER}:argmax",
+                    "subset": subset,
+                    "kind": "ensemble",
+                    "model_key": "ensemble",
+                    "fold": fold_no,
+                    "macro_f1": eval_score,
+                    "train_macro_f1": train_score,
+                }
+            )
+
+        if (ensemble_predictions < 0).any():
+            raise RuntimeError(f"incomplete honest predictions for {subset}")
+        config_id = f"{subset}:{CHAMPION_COMBINER}:argmax"
+        comparison_rows.append(
+            _new_comparison_row(
+                config_id=config_id,
+                subset=subset,
+                kind="ensemble",
+                model_key="ensemble",
+                models=";".join(names),
+                combiner=CHAMPION_COMBINER,
+                fold_scores=ensemble_fold_scores,
+                labels=labels,
+                predictions=ensemble_predictions,
+            )
+        )
+        band_frame, _confusion = per_band_diagnostics(labels, ensemble_predictions)
+        band_frame.insert(0, "model_key", "ensemble")
+        band_frame.insert(0, "kind", "ensemble")
+        band_frame.insert(0, "subset", subset)
+        band_frame.insert(0, "config_id", config_id)
+        band_frames.append(band_frame)
+
+    comparison = pd.DataFrame(comparison_rows)
+    old_mean = float(comparison.loc[comparison["subset"] == "old", "mean"].iloc[0])
+    level_maps_mean = float(
+        comparison.loc[comparison["subset"] == "level_maps", "mean"].iloc[0]
+    )
+    comparison["delta_vs_old"] = comparison["mean"] - old_mean
+    comparison["delta_vs_level_maps"] = comparison["mean"] - level_maps_mean
+    comparison = comparison.sort_values("mean", ascending=False).reset_index(drop=True)
+    comparison.insert(0, "rank", np.arange(1, len(comparison) + 1))
+    per_fold = pd.DataFrame(fold_rows).sort_values(["subset", "fold"]).reset_index(drop=True)
+    per_band = pd.concat(band_frames, ignore_index=True).sort_values(["subset", "band"])
+
+    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+    comparison.to_csv(output_paths[0], index=False)
+    per_fold.to_csv(output_paths[1], index=False)
+    per_band.to_csv(output_paths[2], index=False)
+    best = comparison.iloc[0]
+    protocol = {
+        "evaluation": "old/new base-model hybrids + ordinal_stacking_local_logit + argmax",
+        "base_model_training": "none; existing OOF probability contracts only",
+        "subsets": subsets,
+        "row_cv": {
+            "n_splits": 5,
+            "shuffle": True,
+            "random_state": SEED,
+            "fit_fraction": 0.8,
+            "score_fraction": 0.2,
+            "split_unit": "rows of repeat-averaged OOF matrices, never repeats",
+        },
+        "meta_model": {
+            "window": False,
+            "logit": True,
+            "C": DEFAULT_ORDINAL_C,
+            "clip": DEFAULT_CLIP,
+            "max_iter": 1000,
+        },
+        "reference_means": {"old": old_mean, "level_maps": level_maps_mean},
+        "best_subset_by_row_cv_mean": str(best["subset"]),
+        "best_mean": float(best["mean"]),
+        "best_delta_vs_old": float(best["delta_vs_old"]),
+        "interpretation": (
+            "direct comparative diagnostic, not a nested model-selection estimate; "
+            "local gains are not guaranteed Kaggle gains"
+        ),
+        "selection_caveat": (
+            "multiple subsets were compared on the same row-CV; selecting the maximum "
+            "is not a nested estimate and does not automatically promote a champion"
+        ),
+        "kaggle_submission": "not generated or sent",
+    }
+    output_paths[3].write_text(json.dumps(protocol, indent=2))
+    print("\n=== honest row-CV: hybrid ensembles from existing OOF contracts ===")
+    print(
+        comparison[
+            [
+                "rank",
+                "subset",
+                "mean",
+                "std",
+                "pooled",
+                "delta_vs_old",
+                "delta_vs_level_maps",
+                "models",
+            ]
+        ].to_string(index=False)
+    )
+    for path in output_paths:
+        print(f"wrote {path}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=sorted(MODEL_NAMES), help="base model to train")
     parser.add_argument("--n-jobs", type=int, default=6)
     parser.add_argument("--smoke", action="store_true", help="one fold; write no outputs")
     parser.add_argument("--evaluate", action="store_true", help="compare old and new champion contracts")
+    parser.add_argument(
+        "--evaluate-hybrids",
+        action="store_true",
+        help="evaluate old/new base-model hybrids from existing OOF contracts",
+    )
     args = parser.parse_args()
-    if args.evaluate:
+    if args.evaluate and args.evaluate_hybrids:
+        parser.error("choose only one evaluation mode")
+    if args.evaluate or args.evaluate_hybrids:
         if args.model or args.smoke:
-            parser.error("--evaluate cannot be combined with --model or --smoke")
-        evaluate_champion()
+            parser.error("evaluation modes cannot be combined with --model or --smoke")
+        if args.evaluate_hybrids:
+            evaluate_hybrids()
+        else:
+            evaluate_champion()
         return
     if not args.model:
-        parser.error("choose --model or --evaluate")
+        parser.error("choose --model, --evaluate or --evaluate-hybrids")
     train_model(args.model, args.n_jobs, args.smoke)
 
 
