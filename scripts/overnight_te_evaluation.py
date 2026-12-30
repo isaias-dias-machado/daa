@@ -639,14 +639,25 @@ def write_report(
 
     block_rows = []
     for block in run_state.get("blocks", []):
+        active_seconds = block.get("elapsed_seconds")
+        wall_seconds = block.get("wall_elapsed_seconds", active_seconds)
         block_rows.append(
             [
                 block.get("model"),
                 block.get("status"),
-                format_value(block.get("elapsed_seconds", 0.0) / 60.0, 2),
+                "—" if active_seconds is None else format_value(active_seconds / 60.0, 2),
+                "—" if wall_seconds is None else format_value(wall_seconds / 60.0, 2),
                 block.get("returncode", "—"),
                 format_value(block.get("ram_min_available_gib"), 2),
             ]
+        )
+    interruption = run_state.get("wall_clock_interruption")
+    interruption_note = ""
+    if interruption:
+        interruption_note = (
+            f"\n**Interrupção de wall-clock:** {interruption.get('reason')} "
+            f"Paragem registada em `{interruption.get('stopped_utc')}`; "
+            f"duração de parede {interruption.get('wall_seconds', 0.0) / 3600.0:.6f} h.\n"
         )
     champion_key = f"champion_old:{ORDINAL_COMBINER}:argmax"
     stack6_key = f"stack6_old:{ORDINAL_COMBINER}:{multiplier_rule(0.01)}"
@@ -658,8 +669,8 @@ def write_report(
 
 ## Execução e proteção de RAM
 
-{markdown_table(["Bloco", "Estado", "Minutos", "Código", "RAM mínima disponível (GiB)"], block_rows)}
-
+{markdown_table(["Bloco", "Estado", "Minutos ativos", "Minutos parede", "Código", "RAM mínima disponível (GiB)"], block_rows)}
+{interruption_note}
 Verificação dos contratos antigos: **{old_verification.get('status')}** ({old_verification.get('checked', 0)} ficheiros). Estado no início da avaliação: **{run_state.get('status', 'standalone')}**.
 
 ## Resultados individuais

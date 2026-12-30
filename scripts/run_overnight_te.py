@@ -19,6 +19,7 @@ import json
 import os
 import resource
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -72,6 +73,7 @@ TRAINING_BLOCKS = (
 )
 NEW_MODELS = tuple(block.model for block in TRAINING_BLOCKS)
 EVALUATION_TIMEOUT_MINUTES = 30
+EVALUATION_RESERVE_SECONDS = EVALUATION_TIMEOUT_MINUTES * 60
 
 LGBM_TUNED_PARAMS: dict[str, Any] = {
     "objective": "binary",
@@ -208,7 +210,7 @@ def release_memory() -> None:
 
 
 def check_worker_gates(deadline: float, model: str) -> None:
-    if time.perf_counter() >= deadline:
+    if time.time() >= deadline:
         raise TimeGateError(f"{model}: clean worker deadline exhausted")
     available = memory_status()["MemAvailable"]
     if available < MIN_WORKER_AVAILABLE_GIB:
@@ -1093,7 +1095,27 @@ def load_worker_data() -> tuple[Any, list[Any], Any]:
     return data, folds, base
 
 
+def write_worker_ready_file(model: str) -> None:
+    """Publish this worker's process group for the parent's wall-clock watchdog."""
+    raw_path = os.environ.get("DAA_WORKER_READY_FILE")
+    if not raw_path:
+        return
+    path = Path(raw_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8") as handle:
+        json.dump(
+            {
+                "model": model,
+                "pid": os.getpid(),
+                "pgid": os.getpgid(0),
+                "written_utc": utc_now(),
+            },
+            handle,
+        )
+
+
 def run_worker(model: str, *, smoke: bool, budget_seconds: float, threads: int) -> int:
+    write_worker_ready_file(model)
     address_space_limit = limit_worker_address_space()
     for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
         os.environ[variable] = str(threads)
@@ -1109,7 +1131,8 @@ def run_worker(model: str, *, smoke: bool, budget_seconds: float, threads: int) 
             emit(f"{model}: refusing invalid existing contract: {reason}")
             return 1
     started = time.perf_counter()
-    deadline = started + max(1.0, budget_seconds - 20.0)
+    started_wall = time.time()
+    deadline = started_wall + max(1.0, budget_seconds - 20.0)
     status_root = preflight_root() / model if smoke else RUN_ROOT / model
     status_path = status_root / "status.json"
     params = model_params(model, smoke)
@@ -1123,6 +1146,7 @@ def run_worker(model: str, *, smoke: bool, budget_seconds: float, threads: int) 
             "params": params,
             "threads": threads,
             "address_space_limit_gib": address_space_limit,
+            "wall_deadline_utc": datetime.fromtimestamp(deadline, UTC).isoformat(),
             "memory": memory_status(),
         },
     )
@@ -1250,7 +1274,9 @@ def run_worker(model: str, *, smoke: bool, budget_seconds: float, threads: int) 
     return code
 
 
-def child_environment(threads: int, *, evaluation: bool = False) -> dict[str, str]:
+def child_environment(
+    threads: int, *, evaluation: bool = False, ready_path: Path | None = None
+) -> dict[str, str]:
     environment = os.environ.copy()
     library_threads = "1" if evaluation else str(threads)
     for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
@@ -1265,6 +1291,8 @@ def child_environment(threads: int, *, evaluation: bool = False) -> dict[str, st
         OUTPUTS_DIR / "selected_features.json"
     )
     environment["MALLOC_ARENA_MAX"] = "2"
+    if ready_path is not None:
+        environment["DAA_WORKER_READY_FILE"] = str(ready_path)
     return environment
 
 
@@ -1275,7 +1303,12 @@ def execute_python(
     threads: int,
     evaluation: bool = False,
 ) -> dict[str, Any]:
-    """Run under coreutils' process-group timeout plus subprocess.run's guard."""
+    """Run with active-time and wall-clock process-group deadlines.
+
+    GNU timeout and ``subprocess.run`` remain active-time backstops.  The
+    parent watchdog uses ``time.time()`` and the worker's published PGID, so a
+    suspend/resume or wall-clock jump cannot bypass the rigid wall budget.
+    """
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
     RUN_ROOT.mkdir(parents=True, exist_ok=True)
     timeout_binary = shutil.which("timeout")
@@ -1290,18 +1323,53 @@ def execute_python(
         str(python),
         *arguments,
     ]
+    ready_path = RUN_ROOT / f".wall-{os.getpid()}-{time.time_ns()}.json"
+    started_wall = time.time()
+    wall_deadline = started_wall + max(1.0, timeout_seconds)
     started = time.perf_counter()
     start_memory = memory_status()
     samples = []
+    monitor_errors: list[str] = []
     stop_monitor = threading.Event()
+    wall_timeout = threading.Event()
+    wall_kill_sent = threading.Event()
+
+    def signal_worker(signal_number: int) -> None:
+        if not ready_path.exists():
+            return
+        try:
+            ready = json.loads(ready_path.read_text(encoding="utf-8"))
+            pgid = int(ready["pgid"])
+            if pgid == os.getpgid(0):
+                raise RuntimeError("refusing to signal the parent's own process group")
+            os.killpg(pgid, signal_number)
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+            monitor_errors.append(f"signal {signal_number}: {type(exc).__name__}: {exc}")
 
     def monitor() -> None:
-        while not stop_monitor.wait(15.0):
-            samples.append(memory_status())
+        next_sample = started_wall
+        while not stop_monitor.wait(1.0):
+            now = time.time()
+            if now >= next_sample:
+                samples.append(memory_status())
+                next_sample = now + 15.0
+            if now >= wall_deadline and not wall_timeout.is_set():
+                wall_timeout.set()
+                signal_worker(signal.SIGTERM)
+            if (
+                wall_timeout.is_set()
+                and now >= wall_deadline + 10.0
+                and not wall_kill_sent.is_set()
+            ):
+                wall_kill_sent.set()
+                signal_worker(signal.SIGKILL)
 
     monitor_thread = threading.Thread(target=monitor, daemon=True)
     monitor_thread.start()
-    emit(f"START command={command} RAM={start_memory}")
+    emit(
+        f"START command={command} RAM={start_memory} "
+        f"wall_deadline={datetime.fromtimestamp(wall_deadline, UTC).isoformat()}"
+    )
     try:
         with LOG_PATH.open("a", encoding="utf-8") as log_handle:
             log_handle.write(f"[{utc_now()}] START {command} RAM={start_memory}\n")
@@ -1310,7 +1378,9 @@ def execute_python(
                 completed = subprocess.run(
                     command,
                     cwd=ROOT,
-                    env=child_environment(threads, evaluation=evaluation),
+                    env=child_environment(
+                        threads, evaluation=evaluation, ready_path=ready_path
+                    ),
                     stdout=log_handle,
                     stderr=subprocess.STDOUT,
                     timeout=timeout_seconds + 20.0,
@@ -1324,19 +1394,32 @@ def execute_python(
     finally:
         stop_monitor.set()
         monitor_thread.join(timeout=2.0)
+        ready_path.unlink(missing_ok=True)
     elapsed = time.perf_counter() - started
+    wall_elapsed = time.time() - started_wall
+    if wall_timeout.is_set():
+        returncode = 124
+        error = "wall-clock deadline exceeded; worker process group signalled"
+    if monitor_errors:
+        error = "; ".join([error, *sorted(set(monitor_errors))]).strip("; ")
     final_memory = memory_status()
     available_samples = [sample["MemAvailable"] for sample in samples]
     result = {
         "returncode": returncode,
         "elapsed_seconds": elapsed,
+        "wall_elapsed_seconds": wall_elapsed,
+        "wall_timeout": wall_timeout.is_set(),
+        "wall_deadline_utc": datetime.fromtimestamp(wall_deadline, UTC).isoformat(),
         "error": error,
         "ram_start": start_memory,
         "ram_end": final_memory,
         "ram_min_available_gib": min(available_samples, default=final_memory["MemAvailable"]),
         "timeout_seconds": timeout_seconds,
     }
-    emit(f"END returncode={returncode} elapsed={elapsed:.1f}s RAM={final_memory}")
+    emit(
+        f"END returncode={returncode} active={elapsed:.1f}s "
+        f"wall={wall_elapsed:.1f}s wall_timeout={wall_timeout.is_set()} RAM={final_memory}"
+    )
     with LOG_PATH.open("a", encoding="utf-8") as log_handle:
         log_handle.write(f"[{utc_now()}] END {json.dumps(result, default=str)}\n")
     return result
@@ -1421,11 +1504,16 @@ def command_run(args: argparse.Namespace) -> int:
     require_preflight()
     snapshot_old_contracts()
     started = time.perf_counter()
-    deadline = started + TOTAL_BUDGET_SECONDS
+    started_wall = time.time()
+    training_deadline = started_wall + TOTAL_BUDGET_SECONDS - EVALUATION_RESERVE_SECONDS
+    overall_deadline = started_wall + TOTAL_BUDGET_SECONDS
     state = {
         "status": "running",
         "started_utc": utc_now(),
         "total_budget_seconds": TOTAL_BUDGET_SECONDS,
+        "training_deadline_utc": datetime.fromtimestamp(training_deadline, UTC).isoformat(),
+        "overall_deadline_utc": datetime.fromtimestamp(overall_deadline, UTC).isoformat(),
+        "evaluation_reserve_seconds": EVALUATION_RESERVE_SECONDS,
         "preflight_signature": preflight_signature(),
         "blocks": [],
     }
@@ -1445,7 +1533,7 @@ def command_run(args: argparse.Namespace) -> int:
             )
             json_write(state_path, state)
             continue
-        remaining = deadline - time.perf_counter()
+        remaining = training_deadline - time.time()
         if remaining <= 0:
             state["blocks"].append({"model": block.model, "status": "skipped_global_timeout"})
             json_write(state_path, state)
@@ -1491,7 +1579,7 @@ def command_run(args: argparse.Namespace) -> int:
         emit(f"between blocks RAM={memory_status()} old_hashes={verify_old_contracts()}")
     state["status"] = "evaluating"
     json_write(state_path, state)
-    remaining = deadline - time.perf_counter()
+    remaining = overall_deadline - time.time()
     evaluation_result = {"status": "skipped_global_timeout"}
     if remaining > 0:
         timeout = min(EVALUATION_TIMEOUT_MINUTES * 60.0, remaining)
@@ -1514,6 +1602,7 @@ def command_run(args: argparse.Namespace) -> int:
     state["evaluation"] = evaluation_result
     state["old_contract_verification"] = verify_old_contracts()
     state["elapsed_seconds"] = time.perf_counter() - started
+    state["wall_elapsed_seconds"] = time.time() - started_wall
     training_ok = all(
         row.get("status") in {"completed", "skipped_valid"} for row in state["blocks"]
     )
