@@ -1500,17 +1500,36 @@ def command_preflight(args: argparse.Namespace) -> int:
     return 0 if status == "passed" else 1
 
 
+def resolve_wall_deadlines(
+    started_wall: float, deadline_utc: str | None
+) -> tuple[float, float]:
+    """Return training and overall deadlines, respecting the 9 h and user caps."""
+    overall_deadline = started_wall + TOTAL_BUDGET_SECONDS
+    if deadline_utc:
+        parsed = datetime.fromisoformat(deadline_utc)
+        if parsed.tzinfo is None:
+            raise ValueError("deadline-utc must include an explicit timezone")
+        overall_deadline = min(overall_deadline, parsed.timestamp())
+    training_deadline = overall_deadline - EVALUATION_RESERVE_SECONDS
+    if training_deadline <= started_wall:
+        raise ValueError("deadline leaves no training time after the evaluation reserve")
+    return training_deadline, overall_deadline
+
+
 def command_run(args: argparse.Namespace) -> int:
     require_preflight()
     snapshot_old_contracts()
     started = time.perf_counter()
     started_wall = time.time()
-    training_deadline = started_wall + TOTAL_BUDGET_SECONDS - EVALUATION_RESERVE_SECONDS
-    overall_deadline = started_wall + TOTAL_BUDGET_SECONDS
+    training_deadline, overall_deadline = resolve_wall_deadlines(
+        started_wall, args.deadline_utc
+    )
     state = {
         "status": "running",
         "started_utc": utc_now(),
         "total_budget_seconds": TOTAL_BUDGET_SECONDS,
+        "effective_budget_seconds": overall_deadline - started_wall,
+        "requested_deadline_utc": args.deadline_utc,
         "training_deadline_utc": datetime.fromtimestamp(training_deadline, UTC).isoformat(),
         "overall_deadline_utc": datetime.fromtimestamp(overall_deadline, UTC).isoformat(),
         "evaluation_reserve_seconds": EVALUATION_RESERVE_SECONDS,
@@ -1629,6 +1648,10 @@ def build_parser() -> argparse.ArgumentParser:
     preflight.set_defaults(function=command_preflight)
     run = subparsers.add_parser("run")
     run.add_argument("--threads", type=int, default=THREADS)
+    run.add_argument(
+        "--deadline-utc",
+        help="Absolute ISO deadline with timezone; the earlier of this and the 9 h cap wins",
+    )
     run.set_defaults(function=command_run)
     worker = subparsers.add_parser("worker")
     worker.add_argument("model", choices=NEW_MODELS)
