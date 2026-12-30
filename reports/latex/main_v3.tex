@@ -44,11 +44,14 @@ experimental evidencia um ponto de inflexão claro entre complexidade e ganho
 efetivo. Partindo de uma linha de base de \(0{,}4531 \pm 0{,}0096\) em 15 folds
 (\(0{,}46\) no Kaggle) e de \(0{,}4700\) no SVM multiclasse com \(k=40\)
 (\(0{,}48\) no Kaggle), o salto decisivo para \(0{,}5084 \pm 0{,}0042\) no
-\textit{ensemble} ordinal de três modelos (\(0{,}50\) no Kaggle) resultou
-sobretudo de duas decisões estruturais limpas: preservar as 255 variáveis
-originais para não perder o \textit{skip-logic} do questionário e adotar a
-formulação ordinal cumulativa (com um único LightGBM ordinal a atingir já
-\(0{,}4914\), e \(0{,}4956\) com \textit{Target Encoding}). As extensões
+\textit{ensemble} ordinal de três modelos (\(0{,}50\) no Kaggle) resultou de
+três decisões estruturais limpas: preservar as 255 variáveis originais para não
+perder o \textit{skip-logic} do questionário, adotar a formulação ordinal
+cumulativa (levando um único LightGBM ordinal a \(0{,}4914\), e \(0{,}4956\)
+com \textit{Target Encoding}) e combinar três famílias heterogéneas através de
+\textit{stacking} ordinal local com \texttt{argmax} (ganho adicional de
+\(+0{,}0170\), reduzindo o viés e a variância dos modelos individuais sem
+\textit{overfitting}). As extensões
 posteriores --- novas famílias base, \textit{Target Encoding} em
 \textit{ensemble} e multiplicadores por classe --- aumentaram a complexidade
 para um retorno marginal de apenas \(+0{,}0025\) em validação local
@@ -606,11 +609,15 @@ Em retrospetiva, a partir desse ponto o projeto evidencia um ponto de inflexão
 claro entre ganhos estruturais e rendimentos decrescentes. O salto mais
 expressivo --- de cerca de \(0{,}47\) no SVM multiclasse (\(0{,}48\) no público)
 para \(0{,}5084 \pm 0{,}0042\) no \textit{ensemble} ordinal de três modelos
-(\textbf{\(0{,}50\)} no público) --- resultou sobretudo de duas decisões limpas:
-regressar às 255 variáveis completas para preservar o \textit{skip-logic} do
-inquérito e adotar a formulação ordinal cumulativa, com um único LightGBM
-ordinal a capturar já a maior parte desse avanço (\(0{,}4914\) em validação de
-nível~2; \(0{,}4956\) com \textit{Target Encoding}). Tudo o que se acrescentou
+(\textbf{\(0{,}50\)} no público) --- resultou de três decisões estruturais
+limpas: regressar às 255 variáveis completas para preservar o
+\textit{skip-logic} do inquérito, adotar a formulação ordinal cumulativa (com
+um único LightGBM ordinal a alcançar \(0{,}4914\) em validação de nível~2, e
+\(0{,}4956\) com \textit{Target Encoding}) e combinar três famílias
+heterogéneas por \textit{stacking} ordinal local com escolha direta
+(\texttt{argmax}), acrescentando \(+0{,}0170\) ao reduzir o viés e a variância
+dos modelos individuais mantendo um \textit{gap} quase nulo (\(+0{,}0005\)).
+Tudo o que se acrescentou
 depois desse marco --- codificações manuais alargadas, novas famílias base,
 \textit{Target Encoding} em \textit{ensemble} e multiplicadores por classe ---
 aumentou substancialmente a complexidade para um retorno marginal de apenas
@@ -739,21 +746,60 @@ Estes casos mostram o valor prático do modelo em auditoria epidemiológica e de
 qualidade de dados, permitindo sinalizar tanto perfis reais raros (envelhecimento
 precoce ou envelhecimento muito ativo) como eventuais erros de registo etário.
 
-\section{Recomendações}
-Estrutura preliminar a fechar após a análise dos resultados finais
-(\texttt{[TBD]}):
+\section{Conclusões e recomendações}
+
+\paragraph{Conclusões.}
+Ao longo do projeto foi explorado de forma sistemática um leque alargado de
+alternativas nas três camadas da arquitetura: na \textbf{Camada~1} testaram-se
+\textbf{9 famílias distintas de modelos base} (desde modelos de referência
+multiclasse --- Árvore de Decisão, Random Forest, Regressão Logística e
+Hist GB --- até às seis famílias ordinais combinadas no modelo final ---
+LightGBM, CatBoost, XGBoost, PyTorch MLP, PyTorch Embeddings e SVM RBF --- e
+respetivas variantes com \textit{Target Encoding}); na \textbf{Camada~2}
+compararam-se \textbf{3 estratégias principais de combinação} (votação
+ponderada, \textit{stacking} multinomial e \textit{stacking} ordinal local)
+sobre subconjuntos de 3 a 7 modelos; e na \textbf{Camada~3} avaliaram-se
+\textbf{4 regras de decisão} (\texttt{argmax}, limiares ordinais
+unidimensionais, ajuste às frequências das classes e multiplicadores
+regularizados).
+
+Apesar desta abrangência experimental, a principal conclusão do trabalho é que
+quase todo o avanço efetivo --- da linha de base (\(0{,}4531\); \(0{,}46\) no
+Kaggle) e do SVM multiclasse inicial (\(0{,}4700\); \(0{,}48\) no Kaggle) até
+aos \(0{,}5084\) do \textit{ensemble} ordinal de três modelos (\(0{,}50\) no
+Kaggle) --- derivou de três decisões estruturais limpas: preservar o
+\textit{skip-logic} nas 255 variáveis completas, adotar a formulação ordinal
+cumulativa (LightGBM ordinal em \(0{,}4914\)) e combinar três famílias
+heterogéneas através de \textit{stacking} ordinal local com escolha direta
+(\texttt{argmax}), cuja arquitetura de combinação e decisão de baixa variância
+acrescentou \(+0{,}0170\) ao reduzir o viés dos modelos individuais. As
+extensões posteriores acrescentaram complexidade para um ganho
+marginal de apenas \(+0{,}0025\) na validação local (\(0{,}5109\) na submissão
+final, igualmente \(0{,}50\) no Kaggle), mantendo o modelo final \(88{,}9\%\)
+das previsões dentro de \(\pm 1\) escalão, zero erros a cruzar a fronteira dos
+55 anos e 62 anomalias severas sinalizadas (13 com elevada confiança).
+
+\paragraph{Recomendações.}
+Com base nos resultados e na análise crítica dos modelos, destacam-se três
+recomendações práticas:
 \begin{itemize}
   \item \textbf{Parcimónia na modelação:} em utilização prática fora da
   competição, privilegiar o \textit{ensemble} ordinal de três modelos com
-  escolha direta (\texttt{argmax}), que retém praticamente todo o ganho
-  (\(0{,}5084\)) com metade das famílias base, menor variância entre folds e
-  \textit{gap} residual (\(+0{,}0005\)), evitando empilhar complexidade de
-  retorno marginal.
-  \item \textbf{Recolha e documentação do inquérito:} fornecer livro de códigos
-  com unidades, limites válidos e regras de \textit{skip-logic}; uniformizar
-  variantes textuais de ``Não aplicável'' nas questões de tarefas domésticas; e
-  incluir indicadores mais finos de percurso laboral e saúde preventiva para
-  desambiguar adultos (30--34 anos) e idosos (75--84 anos).
+  \textit{stacking} ordinal local e escolha direta (\texttt{argmax}), que retém
+  praticamente todo o ganho (\(0{,}5084\)) com metade das famílias base, menor
+  variância entre folds e \textit{gap} residual (\(+0{,}0005\)), evitando
+  empilhar complexidade de retorno marginal.
+  \item \textbf{Auditoria automatizada de perfis e qualidade de dados:} usar o
+  modelo como filtro secundário na validação de inquéritos futuros, sinalizando
+  automaticamente registos com discrepância severa (\(|\hat{y} - y| \ge 4\)) e
+  elevada confiança (\(\ge 0{,}50\)) para revisão de potenciais erros de
+  registo etário ou estudo de casos epidemiológicos atípicos.
+  \item \textbf{Recolha e documentação do inquérito:} disponibilizar livro de
+  códigos oficial com unidades, limites plausíveis e regras de
+  \textit{skip-logic}; uniformizar variantes textuais de ``Não aplicável'' nas
+  questões de tarefas domésticas; e incluir indicadores mais finos de percurso
+  laboral e saúde preventiva para reduzir a sobreposição em adultos (30--34
+  anos) e idosos (75--84 anos).
 \end{itemize}
 
 \section{Reprodutibilidade}
