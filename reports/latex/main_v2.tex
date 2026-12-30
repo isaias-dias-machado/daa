@@ -1,0 +1,606 @@
+% reports/latex/main_v2.tex
+% Compilar com: latexmk -pdf main_v2.tex
+% Alternativa: pdflatex main_v2.tex (executar duas vezes para o índice)
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+% Nomes automáticos em pt-PT, sem depender de babel.
+\renewcommand{\abstractname}{Resumo}
+\renewcommand{\contentsname}{Índice}
+\renewcommand{\tablename}{Tabela}
+\renewcommand{\figurename}{Figura}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+
+\title{Conceção e otimização de modelos de aprendizagem automática}
+\author{
+  Grupo \texttt{GRUPO\_COURSE\_X} \\
+  Membro 1, Membro 2
+}
+\date{\the\day\ de \ifcase\month\or janeiro\or fevereiro\or março\or abril\or maio\or junho\or julho\or agosto\or setembro\or outubro\or novembro\or dezembro\fi\ de \the\year}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\texttt{[TBD]} Resumo a fechar após a conclusão da suite de
+\textit{Out-of-Fold Target Encoding} e a submissão final no Kaggle.
+\end{abstract}
+
+{\setlength{\parskip}{0.1em}\tableofcontents}
+\clearpage
+
+\section{Introdução}
+
+\subsection{Objetivos}
+Este projeto visa prever o escalão etário (\texttt{AGE\_RANGE}) de residentes
+em Portugal com base no inquérito nacional de saúde de 2019 (10~962 registos de
+treino e 3~655 de teste). O alvo compreende 16 escalões ordenados (códigos 0 a
+15, dos 15--17 aos 85+ anos) e a métrica oficial é o \textbf{F1 macro}, que
+atribui o mesmo peso a todos os escalões --- tornando grupos minoritários como
+15--17 (207 casos) e 18--19 anos (172 casos) tão determinantes quanto faixas
+acima de mil observações.
+
+Em paralelo com a competição no Kaggle, o trabalho responde à tarefa de análise
+e validação: caracterizar os determinantes biológicos, comportamentais e
+socioeconómicos de cada grupo etário e preparar a deteção de anomalias de
+perfil, onde a idade declarada diverge significativamente da idade estimada.
+
+\subsection{Abordagem proposta}
+A solução adota uma arquitetura modular em três blocos desacoplados por
+contratos padronizados de probabilidades \textit{out-of-fold} (OOF):
+
+\begin{enumerate}
+  \item \textbf{Modelos base:} famílias heterogéneas (\textit{gradient
+  boosting}, redes neuronais e SVM) treinadas nos mesmos folds congelados,
+  explorando a natureza ordinal da idade por classificadores cumulativos
+  \(P(y > k)\).
+  \item \textbf{Combinador:} camada de \textit{ensemble} de baixa variância que
+  funde as distribuições OOF, evoluindo de votação ponderada para
+  \textit{stacking} ordinal local em escala \textit{logit}.
+  \item \textbf{Decisor final:} pós-processamento (\texttt{argmax}, cortes
+  ordinais 1D ou multiplicadores 16D) para mapear probabilidades calibradas na
+  classe que maximiza o F1 macro.
+\end{enumerate}
+
+O sistema evoluiu de forma iterativa e orientada por validação rigorosa: cada
+alteração só foi mantida com ganho confirmado fora da amostra, registando-se
+explicitamente também os resultados negativos.
+
+\section{Metodologia}
+
+\subsection{Estratégia de validação}
+A avaliação decorre em dois níveis complementares, assegurando comparabilidade
+entre modelos e impedindo overfitting na camada de combinação.
+
+\paragraph{Nível 1 --- Modelos base (15 folds congelados e split interno de 12\%).}
+Os modelos base partilham uma validação cruzada estratificada de cinco folds
+repetida três vezes (15 folds no total), congelada com semente fixa e validada
+por assinatura do alvo. A métrica principal é o F1 macro; o desvio padrão entre
+folds descreve a variabilidade (as repetições não são independentes). Para
+\textit{early stopping}, calibração ou \textit{Target Encoding}, extrai-se um
+split interno estratificado de 12\% apenas dos 80\% de treino de cada fold,
+mantendo a fold de validação externa (20\%) completamente intocada.
+
+\paragraph{Nível 2 --- Combinação e decisão (\textit{row-CV} honesto de 5 folds).}
+As probabilidades OOF das três repetições de cada modelo base são agregadas por
+média posicional numa matriz \(10~962 \times 16\). Combinadores, pesos de
+votação, meta-modelos, limiares ordinais e multiplicadores de classe são
+avaliados por validação cruzada estratificada de cinco folds por linhas (80/20)
+sobre essas matrizes: todo o ajuste ocorre nos 80\% de treino e a pontuação nos
+20\% restantes, medindo-se igualmente o \textit{gap} treino--validação.
+
+Num diagnóstico separado para a fase inicial de seleção de variáveis, a triagem
+e a ordenação foram repetidas dentro de cinco folds externos (com \(k\) e
+algoritmo fixos) para estimar o otimismo da seleção.
+
+\subsection{Configuração experimental}
+Todos os ensaios decorreram em Python exclusivamente em CPU, num Intel Core
+i5-8365U (4 núcleos físicos / 8 \textit{threads}) com 15~GiB de RAM e sem GPU.
+A pilha principal compreende LightGBM~4.7.0, CatBoost~1.2.10, XGBoost~3.4.1,
+PyTorch~2.16.0 (CPU), scikit-learn~1.9.1, SciPy~1.15.3, NumPy~2.2.4 e
+pandas~3.0.6. A ausência de GPU impôs orçamentos de CPU controlados e
+inviabilizou ferramentas dependentes de CUDA ou incompatíveis com pandas~3.0
+(TabPFN, PyTabKit e AutoGluon).
+
+Cada modelo base persiste um contrato validado em \texttt{outputs/oof/<modelo>/}:
+\texttt{oof\_probs.npy} (\(10~962 \times 16\)), \texttt{test\_probs.npy}
+(\(3~655 \times 16\), média das 15 folds) e \texttt{meta.json}. O carregamento
+e a escrita verificam automaticamente forma, finitude, não negatividade, soma
+unitária por linha e ordem posicional dos registos.
+
+\subsection{Seleção de variáveis}
+Na fase inicial realizou-se um estudo exploratório de redução de variáveis
+sobre as 255 entradas recodificadas, antes da caracterização detalhada do
+questionário. Por escolher colunas sobre todos os dados de treino antes da CV,
+o procedimento serviu apenas para comparar candidatos.
+
+A triagem por informação mútua (MI, corrigida por dez baralhamentos) reteve 120
+colunas que, unidas às 31 numéricas, formaram 136 candidatas. Estas foram
+ordenadas por importância de permutação (PI) em F1 macro com floresta aleatória
+e reordenadas com Hist GB por a correlação de Spearman no top-20 ser inferior a
+\(0{,}7\). Testou-se \(k \in \{10,15,20,30,40,60,80\}\) com a regra
+pré-registada de escolher o menor \(k\) com perda média até \(0{,}005\) e perda
+na pior repetição até \(0{,}010\).
+
+A auditoria posterior revelou duas lições decisivas. Primeiro, a implementação
+inicial da regra testava o mínimo das diferenças por repetição em vez da perda
+máxima, reprovando \(k=60\) (\(-0{,}01020\)) apesar de este superar a linha de
+base em média (perda máxima de apenas \(0{,}00083\)). Segundo, e mais
+importante, embora \(k=40\) parecesse seguro na CV, perdeu \(0{,}02\) no Kaggle
+(\(0{,}46 \to 0{,}44\)): a auditoria de \textit{skip-logic} provou que \(k=40\)
+descartara 23 das 33 variáveis com cortes etários abruptos (incluindo 10 das 13
+com transição determinística aos 55 anos). Este ponto de viragem levou ao
+abandono de \(k=40\) e ao regresso às 255 entradas completas enriquecidas com
+atributos derivados.
+
+\section{Conjunto de dados}
+\subsection{Descrição e exploração}
+O alvo \texttt{AGE\_RANGE} divide a amostra em 16 escalões etários. A tabela
+oficial da competição, confirmada na página do Kaggle, associa o código~0 aos
+15--17 anos, o código~1 aos 18--19 anos e o código~15 aos 85 ou mais anos; os
+escalões intermédios cobrem cinco anos cada.
+
+As variáveis independentes agrupam-se em seis domínios: sociodemográfico (sexo,
+educação, situação laboral, ocupação, estado civil, rendimento), saúde (saúde
+percecionada, doenças crónicas, limitações funcionais), estilos de vida
+(atividade física, alimentação, tabaco, álcool), composição do agregado,
+suporte social e geografia. Os estudantes concentram-se nos escalões mais
+jovens e os reformados dominam a partir dos 60--64 anos; a viuvez é rara antes
+dos 55 e comum depois dos 70; a escolaridade decresce nas gerações mais velhas;
+e o agregado acompanha o ciclo de vida familiar.
+
+O inquérito aplica filtragem etária. Os módulos de cuidados pessoais e tarefas
+domésticas só são colocados a partir dos 55 anos, registando ``Não aplicável''
+nos mais jovens (pergunta não feita, não ausência de dificuldade). Os rastreios
+femininos estão perfeitamente associados ao sexo. Estes padrões são altamente
+informativos para previsão, mas não devem ser lidos como respostas clínicas.
+
+\subsection{Processamento e engenharia de atributos}
+A preparação dos dados organiza-se em três camadas, separando transformações
+determinísticas (sem fuga) de estatísticas ajustadas dentro de cada fold.
+
+\paragraph{1. Recodificação e base de 255 colunas.}
+Na leitura, regras determinísticas linha a linha convertem 29 colunas textuais
+em numéricas e geram auxiliares \texttt{\_FLAG} que preservam o motivo dos
+valores em falta (resposta válida, ``Sem resposta'', ``Não aplicável'' ou falha
+genuína): 21 colunas de quantidades (e.g., \texttt{BM1}, \texttt{BM2},
+\texttt{IN2}--\texttt{IN4}, \texttt{IN45}, \texttt{PE2}--\texttt{PE8}), 2
+durações \texttt{HHMM} (\texttt{PE7}, \texttt{PE9}, convertidas em minutos sem
+truncatura; máximos de 1~800 e 1~440) e 6 classes censuradas \texttt{>=N}
+(\texttt{HHNBPERS\_COD}, \texttt{HHNBPERS\_0\_13\_COD}, \texttt{IN25},
+\texttt{IN26}, \texttt{HO12\_COD}, \texttt{HO34\_COD}, substituídas por \(N\)).
+Valores inesperados geram erro imediato.
+
+Removidos identificadores (\texttt{PID}, \texttt{HHID}), alvo, constantes
+(\texttt{PROXY}, \texttt{COUNTRY}, duas \texttt{\_FLAG} constantes),
+\texttt{WGT} (ausente) e campos administrativos/esparsos (\texttt{REFYEAR},
+\texttt{REFMONTH}, \texttt{IN13}, \texttt{AC1A}), restam \textbf{255 entradas}
+base (31 numéricas e 224 nominais). Imputação pela mediana, escalonamento e
+\textit{one-hot encoding} ajustam-se apenas no treino de cada fold; modelos em
+árvore mantêm os \texttt{NaN} nativos.
+
+\paragraph{2. Engenharia de atributos determinística (+34 colunas \(\to\) 289 entradas).}
+Sobre as 255 colunas, \texttt{engineered.py} cria 34 variáveis linha a linha:
+21 contagens disjuntas de perfis de \textit{skip-logic} (\texttt{SKIP\_<P>\_NA},
+\texttt{SR}, \texttt{NAN} nos blocos \texttt{IN}, \texttt{PC}, \texttt{HA},
+\texttt{PA}, \texttt{PL}, \texttt{PE} e totais \texttt{SKIP\_ALL\_*}); a
+contagem \texttt{HA1\_LONG\_NA\_COUNT} da variante longa ``Não aplicável (nunca
+tentou ou não precisa de o fazer)'' em \texttt{HA1A}--\texttt{HA1G}; 4 métricas
+do agregado (\texttt{HH\_ADULTS}, \texttt{HH\_ACT\_SHARE},
+\texttt{HH\_INACT\_SHARE}, \texttt{HH\_CHILD\_ADULT\_RATIO}) e o índice de
+massa corporal (\texttt{BMI}), protegendo divisões por zero para \texttt{NaN};
+e 7 escalas ordinais explícitas (\texttt{HATLEVEL\_ORD}, \texttt{HHINCOME\_ORD}
+e cinco escalas de dificuldade preservando sentinelas como \texttt{NaN}).
+
+\paragraph{3. \textit{Out-of-Fold Target Encoding} (fase final).}
+Para explorar o gradiente etário contínuo em nominais com \(\ge 4\) níveis,
+\texttt{target\_encoding.py} codifica cada nível pela média e desvio padrão
+suavizados (\(m=20\)) do ponto médio etário em anos (16 a 88 anos), calculados
+via 5 folds internos estratificados no subtreino e aplicados pelo codificador
+do subtreino à validação e ao teste, eliminando fuga de informação.
+
+\subsection{Exploração de valores extremos}
+Construíram-se diagramas de caixas e bigodes para as 31 variáveis numéricas no
+treino recodificado (valores em falta excluídos dos gráficos mas preservados
+nos dados). O \hyperlink{anexo:boxplots}{Anexo~A} ilustra quatro padrões: cauda
+superior longa em \texttt{PE7}
+(\hyperref[fig:boxplot-pe7]{Figura~\ref*{fig:boxplot-pe7}}), escala comprimida
+em \texttt{IN55} (\hyperref[fig:boxplot-in55]{Figura~\ref*{fig:boxplot-in55}}),
+IQR nulo na discreta \texttt{HHNBPERS\_0\_13\_COD}
+(\hyperref[fig:boxplot-hhnbpers-0-13-cod]{Figura~\ref*{fig:boxplot-hhnbpers-0-13-cod}})
+e ausência de extremos em \texttt{IN3}
+(\hyperref[fig:boxplot-in3]{Figura~\ref*{fig:boxplot-in3}}). Sem livro de
+códigos que confirme limites válidos, nenhum extremo foi removido; esta
+assimetria reforçou a preferência por modelos em árvore e a validação cuidada
+do escalonamento em modelos lineares e neuronais.
+
+\section{Modelos}
+
+A descoberta central do projeto foi a \textbf{transição da classificação
+multiclasse para uma formulação ordinal cumulativa}. Uma perda multiclasse
+ignora a distância entre escalões, penalizando da mesma forma confundir a
+banda~4 com a 5 ou com a 15. Decompôs-se, por isso, o alvo em 15 classificadores
+binários independentes para \(q_k(x) = P(y > k \mid x)\) (\(k=0,\dots,14\)).
+Para impedir inversões probabilísticas entre classificadores independentes,
+garante-se monotonicidade decrescente via
+\(\tilde{q}_k = \min_{j \le k} q_j\) (\texttt{np.minimum.accumulate}) após
+recorte a \([0,1]\), obtendo as 16 probabilidades de classe por diferenças
+adjacentes:
+\[
+  p_0 = 1 - \tilde{q}_0, \qquad
+  p_k = \tilde{q}_{k-1} - \tilde{q}_k \;\; (1 \le k \le 14), \qquad
+  p_{15} = \tilde{q}_{14},
+\]
+normalizadas por linha. Esta formulação produziu o maior ganho individual do
+estudo (\textbf{\(+0{,}022\)} de F1 macro em LightGBM: \(0{,}4579 \to 0{,}4809\)
+em 15 folds e \(0{,}4689 \to 0{,}4914\) em \textit{row-CV}), beneficiando
+igualmente CatBoost e PyTorch MLP (Tabela~\ref{tab:modelos-base}).
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \caption{Desempenho individual das famílias de modelos base (F1 macro, \texttt{argmax}).}
+  \label{tab:modelos-base}
+  \begin{tabular}{llcc}
+    \toprule
+    Família / Modelo base & Formulação e entradas & 15 folds (média \(\pm\) dp) & \textit{Row-CV} 5 folds \\
+    \midrule
+    SVM (RBF calibrado) & Multiclasse (40 cols.) & \(0{,}4681 \pm 0{,}0069\) & \(0{,}4722 \pm 0{,}0026\) \\
+    SVM (RBF calibrado) & Ordinal (105 cols. + FE) & \(0{,}4572 \pm 0{,}0095\) & \(0{,}4644 \pm 0{,}0173\) \\
+    PyTorch MLP (128--64) & Multiclasse (40 cols., sem pesos) & \(0{,}4591 \pm 0{,}0101\) & \(0{,}4748 \pm 0{,}0074\) \\
+    PyTorch MLP (128--64) & Ordinal (105 cols. + FE) & \(0{,}4696 \pm 0{,}0121\) & \(0{,}4819 \pm 0{,}0139\) \\
+    PyTorch Embeddings & Ordinal (289 cols. + FE) & \(0{,}4557 \pm 0{,}0120\) & \(0{,}4721 \pm 0{,}0071\) \\
+    LightGBM & Multiclasse (289 cols. + FE) & \(0{,}4579 \pm 0{,}0096\) & \(0{,}4689 \pm 0{,}0070\) \\
+    LightGBM & Ordinal (289 cols. + FE) & \(0{,}4809 \pm 0{,}0080\) & \(0{,}4914 \pm 0{,}0046\) \\
+    CatBoost & Multiclasse (255 cols.) & \(0{,}4627 \pm 0{,}0097\) & \(0{,}4679 \pm 0{,}0115\) \\
+    CatBoost & Ordinal (289 cols. + FE) & \(0{,}4802 \pm 0{,}0106\) & \(0{,}4863 \pm 0{,}0123\) \\
+    XGBoost (\texttt{hist}) & Ordinal (289 cols. + FE) & \(0{,}4834 \pm 0{,}0120\) & \(0{,}4884 \pm 0{,}0074\) \\
+    Suite TE (LGBM/XGB/CB) & Ordinal (289 + OOF TE) & \texttt{[TBD]} & \texttt{[TBD]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+As famílias combinam arquiteturas complementares: três implementações de
+\textit{gradient boosting} com tratamento nativo de categóricas e \texttt{NaN}
+(LightGBM \textit{leaf-wise}, CatBoost simétrico e XGBoost \texttt{hist}),
+duas redes neuronais PyTorch (MLP \textit{one-hot} sobre 105 colunas com
+\textit{skip-logic} e rede com \textit{embeddings} categóricos nas 289
+entradas) e SVM RBF com calibração sigmoide. Na triagem de 5 folds, o Target
+Encoding sobre LightGBM ordinal subiu de \(0{,}4819\) para \(0{,}4906\),
+motivando a execução completa em 15 folds das quatro variantes TE (resultados
+finais em \texttt{[TBD]}).
+
+\subsection{Otimização de hiperparâmetros}
+Na fase exploratória (\(k=40\)) aplicou-se procura em grelha aninhada (e.g.,
+SVM RBF com \(C=100\), \(\gamma=0{,}001\)). Na fase ordinal, privilegiou-se
+regularização moderada com paragem antecipada no split interno de 12\%:
+LightGBM (taxa \(0{,}05\), 31 folhas, \textit{early stopping} 100), CatBoost
+(profundidade 6, taxa \(0{,}05\), limite \textit{one-hot} 255), XGBoost
+(profundidade 6, taxa \(0{,}03\), subamostragem \(0{,}8\), colunas \(0{,}7\),
+peso mínimo por folha 10) e PyTorch (Adam, taxa \(10^{-3}\), decaimento L2
+\(10^{-4}\), \textit{patience} 20 e \textit{dropout} \(0{,}2\) na rede com
+\textit{embeddings}).
+
+\paragraph{Evolução da camada de combinação.}
+A combinação dos contratos OOF atravessou três etapas (Tabela~\ref{tab:combinadores}):
+(1)~\textbf{\textit{Soft Voting}} (e \textit{Log-Odds Voting}) com pesos no
+simplex por subida de coordenadas, simples e estável (\(0{,}5042\) /
+\(0{,}5065\)), mas restrito a um único peso por modelo para todos os escalões;
+(2)~\textbf{\textit{Stacking} multinomial} (regressão logística L2 sobre as
+\(16M\) probabilidades), que com 7 modelos estima \(16 \times 113 = 1~808\)
+parâmetros e sofre overfitting acentuado (em \(C=1\), treino \(0{,}5229\) vs.\
+validação \(0{,}5006\), \textit{gap} \(+0{,}0223\), persistente ao longo de
+\(C \in [0{,}005,\,1{,}0]\)); e
+(3)~\textbf{\texttt{ordinal\_stacking\_local\_logit}} (\(C=0{,}1\)), que ajusta
+15 regressões logísticas binárias independentes usando apenas os \(M\)
+\textit{logits} cumulativos locais do corte \(k\) (60 parâmetros para 3
+modelos; 105 para 6), seguidas de reparação monotónica. No trio campeão
+(LightGBM + CatBoost + Torch MLP ordinais), alcançou \(0{,}5084 \pm 0{,}0042\)
+com \textit{gap} mínimo de \textbf{\(+0{,}0005\)}; no conjunto de 6 famílias
+ordinais com multiplicadores chegou a \(0{,}5109 \pm 0{,}0057\).
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Evolução do combinador e do decisor final (\textit{row-CV} honesto de 5 folds).}
+  \label{tab:combinadores}
+  \begin{tabular}{llccc}
+    \toprule
+    Subconjunto & Combinador + Decisor & Parâm. & F1 \textit{row-CV} & \textit{Gap} \\
+    \midrule
+    7 modelos (misto) & \textit{Stacking} multinomial (\(C=1\)) + \texttt{argmax} & 1~808 & \(0{,}5006 \pm 0{,}0041\) & \(+0{,}0223\) \\
+    Trio ordinal (3) & \textit{Soft Voting} + \texttt{argmax} & 3 & \(0{,}5042 \pm 0{,}0072\) & \(+0{,}0043\) \\
+    Trio ordinal (3) & \textit{Log-Odds Voting} + \texttt{argmax} & 3 & \(0{,}5065 \pm 0{,}0061\) & \(+0{,}0009\) \\
+    Trio ordinal (3) & \texttt{ordinal\_stacking\_local\_logit} + \texttt{+ordinal} & 60+15 & \(0{,}4959 \pm 0{,}0088\) & \(+0{,}0132\) \\
+    Trio ordinal (3) & \texttt{ordinal\_stacking\_local\_logit} + \texttt{+mult.} & 60+16 & \(0{,}5043 \pm 0{,}0029\) & \(+0{,}0084\) \\
+    Trio ordinal (3) & \texttt{ordinal\_stacking\_local\_logit} + \texttt{argmax} & 60 & \(0{,}5084 \pm 0{,}0042\) & \(+0{,}0005\) \\
+    6 famílias ordinais & \texttt{ordinal\_stacking\_local\_logit} + \texttt{argmax} & 105 & \(0{,}5075 \pm 0{,}0054\) & \(+0{,}0026\) \\
+    6 famílias ordinais & \texttt{ordinal\_stacking\_local\_logit} + \texttt{+mult.} & 105+16 & \(0{,}5109 \pm 0{,}0057\) & \(+0{,}0040\) \\
+    Suite final (+ TE) & \texttt{ordinal\_stacking\_local\_logit} + decisor & \texttt{[TBD]} & \texttt{[TBD]} & \texttt{[TBD]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Pós-processamento (Decisor final).}
+Compararam-se três regras sobre as probabilidades combinadas:
+\texttt{argmax} direto (ideal no trio ordinal bem calibrado: \(0{,}5084\));
+limiares ordinais 1D (\texttt{+ordinal}) sobre o valor esperado
+\(\hat{s}=\sum_k k\,p_k\), úteis em modelos multiclasse iniciais
+(\(0{,}4898 \to 0{,}4986\)), mas prejudiciais em meta-modelos ordinais
+(\(0{,}5084 \to 0{,}4959\)) por colapsarem a distribuição 16D num escalar; e
+multiplicadores de classe 16D (\texttt{+multipliers},
+\(\arg\max_k m_k p_k\) com penalização L2 \(\lambda=0{,}01\) em
+\(\log m_k \in [-2,2]\)), que recuperam sensibilidade em escalões minoritários
+e elevam o conjunto de 6 famílias para \(0{,}5109\), ao custo de maior
+variância em conjuntos menores.
+
+\subsection{Detalhes do treino}
+Cada modelo é treinado nas 15 folds congeladas com pré-processamento e split
+interno de 12\% construídos isoladamente em cada fold; a seleção da iteração
+ótima nunca acede à fold de validação externa.
+
+\paragraph{Resultados negativos documentados.}
+Cinco hipóteses foram rejeitadas por falta de ganho validado:
+\begin{itemize}
+  \item \textbf{Remoção de \texttt{class\_weight}:} pesos balanceados
+  reduziram o F1 do PyTorch MLP (\(0{,}4571\) vs.\ \(0{,}4591\) sem pesos) e
+  descalibraram probabilidades; os 15 cortes binários usaram pesos unitários.
+  \item \textbf{Atributos \texttt{fe2} (+62 colunas, 351 entradas):} compósitos
+  categóricos de ciclo de vida e somas adicionais de dificuldade degradaram
+  ligeiramente o LightGBM ordinal em \textit{row-CV} (\(0{,}4914 \to 0{,}4910\))
+  por overfitting em combinações esparsas.
+  \item \textbf{Mapas de níveis (\texttt{level\_maps.py}):} códigos numéricos
+  manuais trouxeram ganhos residuais em árvores (\(+0{,}0002\) a \(+0{,}0014\)),
+  mas causaram regressão severa no PyTorch MLP (\(0{,}4819 \to 0{,}4651\),
+  \(-0{,}0169\)) por imporem linearidade artificial, fazendo cair o trio
+  campeão de \(0{,}5084\) para \(0{,}5015\).
+  \item \textbf{CatBoost CTR nativo:} ativar combinações CTR (com
+  \texttt{one\_hot\_max\_size=2} e complexidade CTR~2) na triagem de 5 folds
+  baixou o F1 individual em \(-0{,}0223\) (\(0{,}4805 \to 0{,}4581\)).
+  \item \textbf{Regressão com incerteza em anos:} CatBoost com
+  \texttt{RMSEWithUncertainty} sobre os pontos médios etários integrado por
+  gaussiana nos limites dos escalões atingiu apenas \(0{,}3710\) em 5 folds
+  (\(0{,}3941\) com multiplicadores), incapaz de representar saltos abruptos de
+  \textit{skip-logic}.
+\end{itemize}
+
+\section{Resultados e análise crítica}
+\subsection{Resultados da validação}
+A linha de base Hist GB com 255 variáveis alcançou F1 macro
+\(0{,}4531 \pm 0{,}0096\) nos 15 folds. A correlação de Spearman entre as
+ordenações PI inicial e final foi \(0{,}492\) (\(<0{,}7\)), adotando-se a do
+modelo final. A seleção exploratória escolheu \(k=40\)
+(\(0{,}4519 \pm 0{,}0104\)), mas o diagnóstico aninhado em 5 folds desceu para
+\(0{,}4382 \pm 0{,}0119\) (interseção de 20--27 colunas), estimando um otimismo
+parcial de \(0{,}0137\) (cerca de 3\%).
+
+A queda no Kaggle com \(k=40\) (\(0{,}46 \to 0{,}44\)) e o diagnóstico de
+descarte de 23/33 colunas de \textit{skip-logic} inverteram a estratégia. Com
+as 255 entradas completas + 34 atributos derivados, o LightGBM multiclasse
+subiu para \(0{,}4579\) (15 folds) e \(0{,}4689\) (\textit{row-CV}); a
+formulação ordinal elevou os melhores modelos individuais para \(0{,}4834\) em
+15 folds (XGBoost) e \(0{,}4914\) em \textit{row-CV} (LightGBM); e o
+\textit{stacking} ordinal local atingiu \(0{,}5084 \pm 0{,}0042\) no trio
+campeão (\(+0{,}0553\) sobre a linha de base) e \(0{,}5109 \pm 0{,}0057\) nas
+6 famílias com multiplicadores. Os valores finais com Target Encoding ficam
+reservados em \texttt{[TBD]}.
+
+\subsection{Resultados da competição}
+A Tabela~\ref{tab:resultados-competicao} apresenta as pontuações reais do
+Kaggle da fase inicial lado a lado com a CV local de 15 folds (comparação
+descritiva, por envolver conjuntos de avaliação distintos). A linha final será
+preenchida após a submissão definitiva do \textit{ensemble} com Target
+Encoding.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Comparação do F1 macro entre validação local e Kaggle público.}
+  \label{tab:resultados-competicao}
+  \begin{tabular}{llrr}
+    \toprule
+    Modelo & Variáveis & Validação local & Kaggle público \\
+    \midrule
+    Hist GB (linha de base) & 255 & \(0{,}4531 \pm 0{,}0096\) & \(0{,}46\) \\
+    Hist GB & 40 & \(0{,}4519 \pm 0{,}0104\) & \(0{,}44\) \\
+    Regressão logística & 40 & \(0{,}4629 \pm 0{,}0077\) & \(0{,}44\) \\
+    XGBoost & 40 & \(0{,}4522 \pm 0{,}0080\) & \(0{,}43\) \\
+    \textit{Ensemble} ordinal final (+ TE) & 289 + TE & \texttt{[TBD]} & \texttt{[TBD]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Na fase inicial, o melhor resultado público (\(0{,}46\)) foi obtido pelo Hist
+GB com todas as 255 variáveis, confirmando a perda de generalização de \(k=40\)
+(\(0{,}44\)) mesmo nos modelos que lideravam a CV local nesse subconjunto
+(regressão logística \(0{,}4629 \to 0{,}44\); XGBoost \(0{,}4522 \to 0{,}43\)).
+
+\subsection{Interpretabilidade dos modelos}
+O EDA dirigido e a matriz de confusão OOF do trio campeão (\(N=10~962\))
+identificam com precisão os fatores determinantes da previsão e os limites do
+conjunto de dados.
+
+\paragraph{Cortes de \textit{skip-logic}, rastreios e gradiente geracional.}
+Três fronteiras estruturais do inquérito ancoram as previsões:
+(1)~\textbf{18 anos (bandas 0\(\to\)2):} as seis variáveis laborais
+(\texttt{AW1}, \texttt{FT\_PT}, \texttt{IN60}, \texttt{JOBSTAT\_COD},
+\texttt{JOBISCO\_COD}, \texttt{LOCNACE\_COD}) descem em bloco de \(99{,}5\%\)
+de ``Não aplicável'' na banda~0 para \(89{,}5\%\) na 1 e \(53{,}9\%\) na 2,
+junto com saltos em \texttt{PE7} e \texttt{AL6};
+(2)~\textbf{55 anos (fronteira 8\(\to\)9):} treze colunas de cuidados pessoais
+e tarefas domésticas (\texttt{HA1A}--\texttt{HA1G}, \texttt{PC1A}--\texttt{PC1E},
+\texttt{IN15}) passam de \(100\%\) ``Não aplicável'' em 0--8 para \(0\%\) em
+9--15, enquanto o bloco complementar (\texttt{IN20}, \texttt{IN22}--\texttt{IN28},
+\texttt{NT1}--\texttt{NT3}) salta no sentido inverso --- produzindo
+\textbf{zero erros} (0 em 10~962) a cruzar a fronteira 8\(\to\)9 na matriz OOF;
+e (3)~\textbf{65 anos (bandas 9\(\to\)12):} o bloco laboral regressa a
+``Não aplicável'' com a reforma (\(32{,}1\% \to 59{,}4\% \to 86{,}2\% \to
+97{,}7\%\)).
+
+Entre os sinais não determinísticos destacam-se os \textbf{rastreios femininos}
+(\texttt{PA7\_NAC}, \texttt{PA8\_NAC}), cuja recência separa tanto mulheres
+adultas (25--49 anos) como idosas (70--85+ anos), e a \textbf{escolaridade por
+coorte} (\texttt{HATLEVEL}): o 3.\textsuperscript{o} ciclo domina a banda~0
+(\(78{,}7\%\)), o secundário a banda~1 (\(59{,}3\%\)) e a ausência de nível
+completado sobe de \(14{,}6\%\) na banda~12 para \(47{,}4\%\) na banda~15,
+acompanhada pela viuvez (\(27{,}3\% \to 63{,}5\%\)) e pela perda progressiva de
+autonomia (\texttt{HA1*}, \texttt{PC1*}, \texttt{PL*}, \texttt{HA2}).
+
+\paragraph{Erros adjacentes e diagnóstico por banda.}
+A exatidão exata é \(51{,}5\%\) (5~647/10~962), mas \textbf{\(88{,}8\%\)} das
+previsões (9~730/10~962) caem dentro de \(\pm 1\) escalão e \(97{,}3\%\) dentro
+de \(\pm 2\). A Tabela~\ref{tab:bandas-criticas} contrasta os grupos mais
+fáceis com os verdadeiros gargalos.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Desempenho OOF por escalão no trio campeão (bandas fáceis vs.\ gargalos).}
+  \label{tab:bandas-criticas}
+  \begin{tabular}{llrrrl}
+    \toprule
+    Banda (idades) & Grupo & Suporte & F1 & Erro \(\pm 1\) & Principais confusões \\
+    \midrule
+    0 (15--17) & Fácil & 207 & \(0{,}865\) & \(4{,}3\%\) & 1 (9), 2 (4) \\
+    8 (50--54) & Fácil & 905 & \(0{,}668\) & \(23{,}4\%\) & 7 (212), 6 (69); zero em 9+ \\
+    9 (55--59) & Fácil & 1~014 & \(0{,}708\) & \(26{,}5\%\) & 10 (269), 11 (15); zero em 0--8 \\
+    10 (60--64) & Fácil & 1~062 & \(0{,}686\) & \(32{,}6\%\) & 9 (306), 11 (40) \\
+    11 (65--69) & Fácil & 1~040 & \(0{,}585\) & \(31{,}8\%\) & 12 (297), 13 (71), 10 (34) \\
+    \midrule
+    1 (18--19) & Gargalo & 172 & \(0{,}381\) & \(65{,}7\%\) & 2 (75), 0 (38) \\
+    4 (30--34) & Gargalo & 449 & \(0{,}296\) & \(48{,}6\%\) & 5 (131), 3 (87), 6 (65) \\
+    13 (75--79) & Gargalo & 823 & \(0{,}329\) & \(51{,}3\%\) & 12 (270), 14 (152), 11 (86) \\
+    14 (80--84) & Gargalo & 650 & \(0{,}385\) & \(42{,}2\%\) & 13 (176), 15 (98), 12 (96) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+As bandas \textbf{0} e \textbf{8--11} destacam-se por beneficiarem de barreiras
+rígidas (escolaridade/não emprego na banda~0; corte dos 55 anos em 8--9;
+transição para a reforma em 10--11). Já os quatro gargalos refletem limites
+informacionais: a \textbf{banda~1} (18--19) junta menor suporte (172 casos) e
+janela de dois anos (\(97{,}4\%\) dos erros são adjacentes para 0 ou 2); a
+\textbf{banda~4} (30--34, pior F1 com \(0{,}296\)) situa-se no planalto adulto
+sem \textit{skip-logic}, onde emprego, estado civil e filhos pequenos se
+sobrepõem às bandas~3 e~5; e as \textbf{bandas~13 e~14} (75--84) agregam
+reformados cuja separação depende apenas de declínio funcional e diferenças
+geracionais graduais.
+
+\section{Anomalias de perfil}
+\texttt{[TBD]} Identificação e caracterização dos registos OOF do modelo
+campeão final com maior discrepância entre idade declarada e prevista (erros
+de elevada confiança e inconsistências face ao \textit{skip-logic} e ao perfil
+biológico/comportamental).
+
+\section{Recomendações}
+Estrutura preliminar a fechar após o resultado final (\texttt{[TBD]}):
+\begin{itemize}
+  \item \textbf{Recolha e documentação do inquérito:} fornecer livro de códigos
+  com unidades, limites válidos e regras de encaminhamento; uniformizar
+  variantes textuais de ``Não aplicável'' (e.g., \texttt{HA1A}--\texttt{HA1G});
+  e incluir indicadores mais finos de percurso laboral e saúde preventiva para
+  desambiguar adultos (30--34 anos) e idosos (75--84 anos).
+  \item \textbf{Trabalho futuro e infraestrutura:} avaliar modelos tabulares
+  fundacionais e \textit{AutoML} (TabPFN, PyTabKit/RealMLP, AutoGluon) em
+  ambiente com GPU e dependências dedicadas, e operacionalizar limiares de
+  alerta sobre divergências idade declarada vs.\ prevista.
+\end{itemize}
+
+\section{Reprodutibilidade}
+Todo o pipeline garante reprodução determinística e rastreável em Git:
+\begin{itemize}
+  \item \textbf{Sementes e folds congelados:} semente fixa \texttt{SEED = 42}
+  (\texttt{src/daa/config.py}) e 15 folds persistidos em
+  \texttt{splits/folds.npz}, com verificação automática de \textit{fingerprint}
+  do alvo.
+  \item \textbf{Isolamento contra fuga:} a recodificação (\texttt{recode.py}) e
+  a engenharia (\texttt{engineered.py}) são determinísticas linha a linha; já o
+  pré-processamento, a calibração e o \textit{Target Encoding}
+  (módulo \texttt{target\_encoding.py}) ajustam-se estritamente dentro de cada
+  fold e do split interno de 12\%.
+  \item \textbf{Validação automática e controlo de versões:} o contrato em
+  \nolinkurl{src/daa/ensemble/contract.py} valida todas as matrizes OOF e de
+  teste. A suite de \textbf{135 testes unitários} em 14 módulos
+  (\texttt{tests/}) cobre recodificação, ausência de fuga, folds, contratos,
+  TE, modelos e submissões. Cada entrada em
+  \nolinkurl{outputs/leaderboard.csv} e \texttt{meta.json} grava o
+  \texttt{git\_sha}, enquanto o \texttt{pre-commit} limpa saídas de notebooks.
+\end{itemize}
+
+Com os dados originais em \texttt{data/}, a execução a partir da raiz do
+repositório reproduz o ambiente, os testes, os modelos e o relatório:
+{\small
+\begin{verbatim}
+./setup.sh && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m daa.splits                       # gera/valida splits/folds.npz
+python -m pytest                           # executa os 135 testes unitários
+python scripts/lgbm_ordinal_cv.py
+python scripts/ordinal_torch_catboost_cv.py
+python scripts/ordinal_family_cv.py
+python scripts/run_overnight_te.py         # suite OOF Target Encoding
+python scripts/run_ensemble.py --models lgbm_255_fe_ordinal \
+       catboost_255_fe_ordinal torch_mlp_fe_ordinal
+cd reports/latex && latexmk -pdf main_v2.tex
+\end{verbatim}
+}
+
+\clearpage
+\hypertarget{anexo:boxplots}{}
+\phantomsection
+\section*{Anexo A --- Diagramas de caixas e bigodes selecionados}
+\addcontentsline{toc}{section}{Anexo A --- Diagramas de caixas e bigodes selecionados}
+
+Este anexo reúne quatro exemplos da exploração das 31 variáveis numéricas do
+conjunto de treino, após recodificação.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\linewidth]{figures/boxplot-pe7.png}
+  \caption{\texttt{PE7}: cauda superior longa nas durações recodificadas. Os
+  pontos extremos não foram classificados como erros.}
+  \label{fig:boxplot-pe7}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\linewidth]{figures/boxplot-in55.png}
+  \caption{\texttt{IN55}: valores extremos comprimem a caixa junto à origem. A
+  escala evidencia assimetria, mas não permite avaliar a plausibilidade dos
+  valores.}
+  \label{fig:boxplot-in55}
+\end{figure}
+
+\clearpage
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\linewidth]{figures/boxplot-hhnbpers-0-13-cod.png}
+  \caption{\texttt{HHNBPERS\_0\_13\_COD}: IQR nulo porque a maioria das
+  respostas é zero. Os pontos em 1, 2 e 3 não devem ser interpretados
+  automaticamente como valores extremos problemáticos.}
+  \label{fig:boxplot-hhnbpers-0-13-cod}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\linewidth]{figures/boxplot-in3.png}
+  \caption{\texttt{IN3}: ausência de pontos além dos bigodes. Este resultado
+  significa apenas que a regra de \(1{,}5\) vezes o IQR não sinaliza extremos.}
+  \label{fig:boxplot-in3}
+\end{figure}
+
+\end{document}
