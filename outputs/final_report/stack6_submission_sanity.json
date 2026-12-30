@@ -30,7 +30,16 @@
   ],
   "sha256": "ebdf7cbac613c318a24b6ed0c3cd0071c557d54f9db6eed4f4d380091f00b302",
   "distribution_flag_rules": "COLLAPSED=test count 0; SPIKE=>2x train and >2pp; DRIFT_GT_5PP; SMALL_BAND_REVIEW_GT_2PP for bands 0,1,4,13",
-  "kaggle_upload": "not performed; manual submission only",
+  "kaggle_upload": {
+    "status": "completed",
+    "ref": 60721852,
+    "publicScore_display": "0.50",
+    "privateScore_display": null,
+    "date_reported_by_cli": "2026-12-30T13:36:06.643000",
+    "sha256": "ebdf7cbac613c318a24b6ed0c3cd0071c557d54f9db6eed4f4d380091f00b302",
+    "artifact": "outputs/final_report/stack6_kaggle_submission.json",
+    "authorization": "explicit user confirmation received after contradictory instructions"
+  },
   "distribution_flag_count": 0,
   "collapsed_class_count": 0,
   "distribution_flags": [],

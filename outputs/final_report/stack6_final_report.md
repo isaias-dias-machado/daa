@@ -1,6 +1,6 @@
 # Stack6 — configuração final selecionada
 
-**Sem treino de modelos base e sem upload Kaggle.** Os ficheiros TE-4 anteriores são mantidos como histórico; todos os novos artefactos têm prefixo `stack6_`.
+**Sem treino de modelos base.** Os ficheiros TE-4 anteriores são mantidos como histórico; todos os novos artefactos têm prefixo `stack6_`. O upload Kaggle foi autorizado separadamente e está registado na adenda final.
 
 ## Reprodução do recorde
 
@@ -43,7 +43,7 @@ A reprodução é honesta para combinadores/pós-processamento sobre OOF fixo; o
 
 Estado: **passed**; linhas: **3655**; CRLF: **3656**; NaN: **0**; 16 classes: **True**.
 
-SHA-256: `ebdf7cbac613c318a24b6ed0c3cd0071c557d54f9db6eed4f4d380091f00b302`. Ficheiro: `outputs/submissions/sub_final_stack6_ordinal_mult.csv`. Upload: **não realizado**.
+SHA-256: `ebdf7cbac613c318a24b6ed0c3cd0071c557d54f9db6eed4f4d380091f00b302`. Ficheiro: `outputs/submissions/sub_final_stack6_ordinal_mult.csv`. Upload: **realizado após autorização explícita**; ver adenda final.
 
 | Banda | n teste | Teste % | OOF Stack6 % | Treino real % | Teste−treino pp | Alerta |
 |---|---|---|---|---|---|---|
@@ -88,3 +88,23 @@ Cinco exemplos anonimizados e os perfis completos estão em `stack6_profile_anom
 | TE final selecionado | NEGATIVE_ENSEMBLE_RESULT_TE4_HISTORICAL | False | Núcleo TE apenas; as referências antigas são comparadores e podem ter F1 superior; Resultado negativo em ensemble apesar do ganho individual do TE: não supera a Stack6; mantido para histórico e ablação. |
 
 O CSV `project_milestones.csv` conserva as 21 linhas; `project_milestones_te4.csv` preserva a versão TE-4 byte-a-byte.
+
+## Adenda — resultado do upload Kaggle autorizado
+
+Depois da autorização explícita, o ficheiro foi enviado uma única vez via CLI para a competição `DAA`.
+
+- **Ref:** `60721852`.
+- **Estado:** `SubmissionStatus.COMPLETE`.
+- **Data devolvida pela CLI:** `2026-12-30T13:36:06.643000` (fuso não indicado pela CLI).
+- **Pontuação pública:** **0,50**, tal como apresentada pela CLI.
+- **Pontuação privada:** não fornecida na resposta da CLI; não foi estimada.
+- **Submissões restantes após o envio:** 2 no próprio dia.
+- **SHA-256 do ficheiro enviado:** `ebdf7cbac613c318a24b6ed0c3cd0071c557d54f9db6eed4f4d380091f00b302`.
+
+| Avaliação | F1 macro |
+|---|---:|
+| Row-CV honesto, média ± desvio | 0,510924560008 ± 0,005724261978 |
+| OOF honesto pooled | 0,511600600134 |
+| Kaggle público | 0,50 (valor apresentado pela CLI) |
+
+Fonte estruturada: `stack6_kaggle_submission.json`, obtida com `kaggle competitions submissions DAA --page-size 1 --format json`. Não foi feita qualquer nova submissão durante esta consulta.
