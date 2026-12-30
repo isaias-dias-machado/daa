@@ -1,0 +1,257 @@
+{
+  "status": "completed",
+  "created_utc": "2026-12-30T13:32:50+00:00",
+  "base_model_training": "none; six existing OOF contracts only",
+  "models": [
+    "lgbm_255_fe_ordinal",
+    "catboost_255_fe_ordinal",
+    "torch_mlp_fe_ordinal",
+    "xgb_255_fe_ordinal",
+    "svm_fe_ordinal",
+    "torch_embed_255_fe_ordinal"
+  ],
+  "config_id": "stack6_old:ordinal_stacking_local_logit:+multipliers_L2_0.01",
+  "combiner": "ordinal_stacking_local_logit",
+  "rule": "+multipliers_L2_0.01",
+  "row_cv": "StratifiedKFold(5, shuffle=True, random_state=42); fit 80%, score untouched 20% by rows",
+  "reference": {
+    "config_id": "complete_all_new_standard_trees:ordinal_stacking_local_logit:+multipliers",
+    "mean": 0.5109245600083142,
+    "std": 0.005724261977705214,
+    "pooled": 0.5116006001339732,
+    "train_fit_mean": 0.5149187757271717,
+    "generalization_gap": 0.003994215718857497,
+    "selection_status": "predeclared_all_new",
+    "source": "outputs/ordinal_family_evaluation_protocol.json"
+  },
+  "reference_differences": {
+    "mean": 0.0,
+    "std": 0.0,
+    "pooled": 0.0,
+    "train_fit_mean": 0.0,
+    "generalization_gap": 0.0
+  },
+  "selected_metrics": {
+    "row_cv_mean": 0.5109245600083142,
+    "row_cv_std": 0.005724261977705214,
+    "pooled_macro_f1": 0.5116006001339732,
+    "train_mean": 0.5149187757271717,
+    "generalization_gap": 0.003994215718857497
+  },
+  "global_metrics": {
+    "config_id": "stack6_old:ordinal_stacking_local_logit:+multipliers_L2_0.01",
+    "n_rows": 10962,
+    "exact_count": 5630,
+    "exact_rate": 0.5135924101441343,
+    "within_one_count": 9746,
+    "within_one_rate": 0.8890713373471995,
+    "pooled_macro_f1": 0.5116006001339732,
+    "row_cv_mean": 0.5109245600083142,
+    "row_cv_std": 0.005724261977705214,
+    "train_mean": 0.5149187757271717,
+    "generalization_gap": 0.003994215718857497
+  },
+  "final_fit": {
+    "config_id": "stack6_old:ordinal_stacking_local_logit:+multipliers_L2_0.01",
+    "models": [
+      "lgbm_255_fe_ordinal",
+      "catboost_255_fe_ordinal",
+      "torch_mlp_fe_ordinal",
+      "xgb_255_fe_ordinal",
+      "svm_fe_ordinal",
+      "torch_embed_255_fe_ordinal"
+    ],
+    "fit_rows": "100% of aggregated OOF rows",
+    "combiner": "ordinal_stacking_local_logit",
+    "combiner_details": {
+      "C": 0.1,
+      "window": false,
+      "logit": true,
+      "clip": 1e-06,
+      "n_iter": [
+        8,
+        17,
+        9,
+        11,
+        10,
+        14,
+        14,
+        19,
+        4,
+        15,
+        10,
+        13,
+        14,
+        14,
+        15
+      ],
+      "feature_counts": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ]
+    },
+    "seed": 42,
+    "rule": "+multipliers_L2_0.01",
+    "postprocessing_details": {
+      "regularization": 0.01,
+      "multipliers": [
+        0.6065306597126334,
+        1.0,
+        1.0,
+        1.6487212707001282,
+        1.6487212707001282,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "full_oof_fit_macro_f1_not_honest": 0.5161625182506056,
+    "test_prediction_counts": {
+      "0": 67,
+      "1": 46,
+      "2": 123,
+      "3": 161,
+      "4": 190,
+      "5": 145,
+      "6": 309,
+      "7": 288,
+      "8": 297,
+      "9": 352,
+      "10": 327,
+      "11": 360,
+      "12": 402,
+      "13": 251,
+      "14": 199,
+      "15": 138
+    }
+  },
+  "submission_sanity": {
+    "status": "passed",
+    "row_count": 3655,
+    "header": "RowId,AGE_RANGE",
+    "crlf_lines": 3656,
+    "bare_lf": false,
+    "ids_exact_0_to_3654": true,
+    "example_ids_aligned": true,
+    "test_rows_aligned": true,
+    "nan_count": 0,
+    "valid_class_labels_0_to_15": true,
+    "all_16_classes_present": true,
+    "classes_present": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "sha256": "ebdf7cbac613c318a24b6ed0c3cd0071c557d54f9db6eed4f4d380091f00b302",
+    "distribution_flag_rules": "COLLAPSED=test count 0; SPIKE=>2x train and >2pp; DRIFT_GT_5PP; SMALL_BAND_REVIEW_GT_2PP for bands 0,1,4,13",
+    "kaggle_upload": "not performed; manual submission only",
+    "distribution_flag_count": 0,
+    "collapsed_class_count": 0,
+    "distribution_flags": [],
+    "no_collapses_or_anomalous_deviations": true
+  },
+  "anomaly_summary": {
+    "n_train": 10962,
+    "n_extreme_error_abs_ge_4": 62,
+    "n_extreme_high_confidence_raw_p_ge_0_50": 13,
+    "n_extreme_high_confidence_adjusted_p_ge_0_50": 14,
+    "n_structural_55plus_module_under55": 0,
+    "n_structural_male_pa7_valid": 0,
+    "n_structural_male_pa8_valid": 0,
+    "n_structural_male_pa7_or_pa8_valid": 0,
+    "n_extreme_student_senior": 0,
+    "n_extreme_retired_young": 2,
+    "n_extreme_crosses_55_boundary": 0,
+    "n_requested_raw_student_senior": 0,
+    "n_requested_raw_retired_young": 1,
+    "n_requested_raw_crosses_55_boundary": 0,
+    "confidence_definition": "requested filter uses raw combined p[y_pred] >= 0.50; adjusted decision-scale confidence is reported separately",
+    "valid_answer_definition": "non-null and not Sem resposta/Não aplicável/long NA variant/NR",
+    "module_55plus_columns": [
+      "HA1A",
+      "HA1B",
+      "HA1C",
+      "HA1D",
+      "HA1E",
+      "HA1F",
+      "HA1G",
+      "PC1A",
+      "PC1B",
+      "PC1C",
+      "PC1D",
+      "PC1E",
+      "IN15"
+    ],
+    "row_identifier": "zero-based positional row_index; PID and HHID are omitted",
+    "config_id": "stack6_old:ordinal_stacking_local_logit:+multipliers_L2_0.01"
+  },
+  "contract_metadata": {
+    "lgbm_255_fe_ordinal": {
+      "git_sha": "620240c",
+      "n_train": 10962,
+      "n_test": 3655
+    },
+    "catboost_255_fe_ordinal": {
+      "git_sha": "987f56f",
+      "n_train": 10962,
+      "n_test": 3655
+    },
+    "torch_mlp_fe_ordinal": {
+      "git_sha": "987f56f",
+      "n_train": 10962,
+      "n_test": 3655
+    },
+    "xgb_255_fe_ordinal": {
+      "git_sha": "8f802e9",
+      "n_train": 10962,
+      "n_test": 3655
+    },
+    "svm_fe_ordinal": {
+      "git_sha": "8f802e9",
+      "n_train": 10962,
+      "n_test": 3655
+    },
+    "torch_embed_255_fe_ordinal": {
+      "git_sha": "8f802e9",
+      "n_train": 10962,
+      "n_test": 3655
+    }
+  },
+  "history": "Previous TE-4 files retained; new artifacts use stack6_ prefix; TE-4 milestones backed up byte-for-byte.",
+  "kaggle_upload": "not performed; contradictory user instructions require separate explicit confirmation",
+  "winner_selection_caveat": "fixed OOF row-CV is honest for combiners/post-processing, not nested base-model retraining or model-selection estimation"
+}
