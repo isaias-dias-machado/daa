@@ -46,3 +46,5 @@ reports/latex/*.toc
 # svm_oof_cv.py) and consumed by scripts/run_ensemble.py. Same convention as
 # outputs/runs/: derived artifacts are not tracked.
 outputs/oof/
+outputs/oof_triage/
+outputs/triage_runs/
