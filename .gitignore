@@ -48,3 +48,4 @@ reports/latex/*.toc
 outputs/oof/
 outputs/oof_triage/
 outputs/triage_runs/
+outputs/overnight_te_runs/
